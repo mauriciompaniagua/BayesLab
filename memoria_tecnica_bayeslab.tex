@@ -1,0 +1,1282 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage[margin=2.35cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{listings}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+
+\floatstyle{plain}
+\restylefloat{algorithm}
+\floatname{algorithm}{Algoritmo}
+\renewcommand{\algorithmicrequire}{\textbf{Entrada:}}
+\renewcommand{\algorithmicensure}{\textbf{Salida:}}
+\renewcommand{\algorithmicif}{\textbf{si}}
+\renewcommand{\algorithmicthen}{\textbf{entonces}}
+\renewcommand{\algorithmicelse}{\textbf{en caso contrario}}
+\renewcommand{\algorithmicfor}{\textbf{para}}
+\renewcommand{\algorithmicwhile}{\textbf{mientras}}
+\renewcommand{\algorithmicdo}{\textbf{hacer}}
+\renewcommand{\algorithmicreturn}{\textbf{devolver}}
+\renewcommand{\algorithmicend}{\textbf{fin}}
+
+\addto\captionsspanish{%
+  \renewcommand{\contentsname}{Tabla de contenidos}%
+  \renewcommand{\tablename}{Tabla}%
+  \renewcommand{\listfigurename}{Índice de figuras}%
+}
+
+\definecolor{codebg}{HTML}{F4F6F8}
+\definecolor{codeframe}{HTML}{D0D7DE}
+\definecolor{codetext}{HTML}{1C2833}
+\definecolor{linkblue}{HTML}{1F4E79}
+\definecolor{uifill}{HTML}{E8F1FA}
+\definecolor{apifill}{HTML}{E7F6EF}
+\definecolor{corefill}{HTML}{F8F1E3}
+
+\lstdefinestyle{codigo}{
+  basicstyle=\ttfamily\footnotesize\color{codetext},
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeframe},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  tabsize=2,
+  aboveskip=0.8em,
+  belowskip=0.8em,
+  xleftmargin=0.55em,
+  framexleftmargin=0.45em,
+  literate=
+    {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+    {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+    {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1 {±}{{$\pm$}}1
+}
+\lstdefinestyle{json}{style=codigo,morestring=[b]",stringstyle=\color{linkblue}}
+\lstdefinestyle{jsonchico}{style=json,basicstyle=\ttfamily\scriptsize\color{codetext}}
+\lstdefinestyle{python}{style=codigo,language=Python}
+\lstset{style=codigo}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\renewcommand{\lstlistingname}{Listado}
+
+\usepackage[unicode]{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=linkblue,
+  urlcolor=linkblue,
+  citecolor=linkblue,
+  pdflang={es},
+  pdftitle={BayesLab: Memoria Técnica},
+  pdfsubject={Memoria técnica de BayesLab},
+  pdfauthor={Mauricio Miguel Paniagua Ramírez, Carlos Ivan Martinez Nava}
+}
+
+\emergencystretch=3em
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \thispagestyle{empty}
+  \centering
+  \vspace*{0.15cm}
+  \noindent
+  \begin{minipage}[c]{0.48\textwidth}
+    \raggedright
+    \includegraphics[height=2.45cm]{imagenes_institucion/UMSNH\space Logo\space Color.png}
+  \end{minipage}%
+  \hfill
+  \begin{minipage}[c]{0.48\textwidth}
+    \raggedleft
+    \includegraphics[height=2.45cm]{imagenes_institucion/FIE\space Escudo\space Azul\space Institucional.png}
+  \end{minipage}
+  \par
+  \vspace{0.7cm}
+  {\large Universidad Michoacana de San Nicolás de Hidalgo (UMSNH)\par}
+  \vspace{0.22cm}
+  {\large Facultad de Ingeniería Eléctrica (FIE)\par}
+  \vspace{0.22cm}
+  {\large Materia: Modelos Probabilistas\par}
+  \vspace{0.48cm}
+  \rule{0.72\textwidth}{0.45pt}\par
+  \vspace{0.72cm}
+  {\LARGE\bfseries BayesLab\par}
+  \vspace{0.38cm}
+  {\large Sistema Gráfico de Modelado e Inferencia\\[0.18em]
+  Probabilística mediante Eliminación de Variables\par}
+  \vspace{0.62cm}
+  {\LARGE\bfseries Memoria Técnica\par}
+  \vspace{0.72cm}
+  \begin{tabular}{@{}>{\bfseries}l@{\hspace{0.7em}}>{\raggedright\arraybackslash}p{11.15cm}@{}}
+    Universidad  & Universidad Michoacana de San Nicolás de Hidalgo (UMSNH) \\[0.32em]
+    Dependencia  & Facultad de Ingeniería Eléctrica (FIE) \\[0.32em]
+    Materia      & Modelos Probabilistas \\[0.32em]
+    Proyecto     & BayesLab --- Sistema Gráfico de Modelado e Inferencia Probabilística mediante Eliminación de Variables \\[0.32em]
+    Documento    & Memoria Técnica \\[0.32em]
+    Repositorio  & \url{https://github.com/mauriciompaniagua/BayesLab} \\[0.32em]
+    Integrantes  & Mauricio Miguel Paniagua Ramírez \\[0.12em]
+                 & Carlos Ivan Martinez Nava \\[0.12em]
+                 & \textcolor{red}{Josue Antonio Flores Cruz (Baja de la carrera)} \\[0.32em]
+    Fecha        & Noviembre de 2026 \\
+  \end{tabular}
+  \vfill
+  {\large Noviembre de 2026\par}
+  \vspace*{0.35cm}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\tableofcontents
+\clearpage
+
+\section{Introducción, planteamiento del problema y objetivos}
+\label{sec:intro}
+
+Una red bayesiana discreta representa una distribución conjunta mediante un grafo dirigido acíclico y una tabla de probabilidad condicional por variable. Consultar esa distribución, condicionada a evidencia, es exacto y a la vez costoso: la tabla conjunta de \(n\) variables binarias tiene \(2^{n}\) celdas, y materializarla deja de ser una vía razonable en cuanto el grafo crece. El problema que aborda BayesLab es ofrecer, en un solo puesto de trabajo, el ciclo completo de dibujar la red, comprobar que siga siendo un DAG, guardar sus tablas y obtener \(P(Q\mid E)\) sin precalcular la conjunta.
+
+La herramienta separa la edición de la aritmética. El navegador conserva el lienzo, los estados y las tablas. Cada consulta viaja como un documento JSON hacia un servicio local, que reconstruye la red, la valida y ejecuta eliminación de variables sobre los factores activos. El servicio no guarda una sesión ni una conjunta precalculada: la red vigente va completa en la petición y la posterior se calcula en ese momento.
+
+\subsection{Objetivo general}
+
+Construir un sistema gráfico, de tres a diez variables discretas, que modele una red bayesiana, compruebe su integridad y calcule de forma exacta la distribución condicional pedida por el usuario mediante eliminación de variables.
+
+\subsection{Objetivos específicos alcanzados}
+
+\begin{enumerate}
+  \item El modelo admite redes de \(3\) a \(10\) nodos, inclusive. \texttt{BayesianNetwork.MIN\_NODES} y \texttt{MAX\_NODES} fijan ese intervalo, y \texttt{add\_node} rechaza el nodo número \(11\).
+  \item Toda arista se comprueba contra el DAG. El cliente recorre el grafo con una búsqueda en profundidad de tres colores antes de aceptar el enlace. El servidor inserta la arista, pide a NetworkX la prueba de aciclicidad y, si aparece un ciclo, retira la arista y responde con error.
+  \item La inferencia es exacta y no está precalculada. \texttt{POST /api/infer} copia las CPT de la petición, las reduce con la evidencia, elimina las variables ocultas y normaliza el factor restante. No existe una tabla conjunta almacenada de antemano.
+  \item La red se persiste en JSON y vuelve a cargarse con las mismas validaciones de tamaño, aciclicidad y probabilidad.
+  \item Cinco redes de \(3\), \(4\), \(5\), \(6\) y \(10\) nodos reproducen, a cuatro decimales, el desarrollo analítico de la misma consulta. El error absoluto de esa comparación es \(0.0000\).
+\end{enumerate}
+
+Quedan fuera del alcance la inferencia aproximada, las variables continuas y el aprendizaje de parámetros a partir de datos.
+
+\section{Fundamentos teóricos}
+\label{sec:teoria}
+
+\subsection{Red bayesiana e independencia condicional}
+
+Sean \(X_1,\ldots,X_n\) variables aleatorias discretas y finitas. Una red bayesiana es el par \((G, \Theta)\). \(G\) es un grafo dirigido acíclico cuyo vértice \(i\) corresponde a \(X_i\), y \(\Theta\) asigna a cada variable la distribución de esa variable dados sus padres. La conjunta factoriza como
+\begin{equation}
+  P(X_1,\ldots,X_n)
+  =
+  \prod_{i=1}^{n} P\bigl(X_i \mid \mathrm{Pa}(X_i)\bigr).
+  \label{eq:factorizacion}
+\end{equation}
+\(\mathrm{Pa}(X_i)\) es el conjunto de padres de \(X_i\) en \(G\). Si \(X_i\) no tiene padres, el factor es la marginal \(P(X_i)\).
+
+La factorización codifica independencias condicionales. El criterio local de Markov afirma que cada variable es independiente de sus no descendientes dados sus padres:
+\begin{equation}
+  X_i \;\perp\; \mathrm{ND}(X_i) \mid \mathrm{Pa}(X_i).
+  \label{eq:markov}
+\end{equation}
+Esa independencia es la razón por la que la conjunta no necesita una celda libre por cada asignación de las \(n\) variables: basta la tabla de cada familia \(\{\mathrm{Pa}(X_i)\cup\{X_i\}\}\).
+
+\subsection{Representación mediante factores}
+
+Un factor \(\phi\) es una función no negativa sobre un conjunto de variables, llamado su alcance. En BayesLab el alcance es una lista ordenada de nombres y el valor es un arreglo denso de \texttt{float64}. El eje \(k\) corresponde a la variable \(k\)-ésima y el índice de ese eje corresponde a un estado del dominio. Una CPT es el factor de la familia del nodo, con el nodo condicionado en el último eje. Para cada combinación de padres, las entradas de ese eje suman \(1\).
+
+El producto de dos factores se define sobre la unión de sus alcances. Si una variable aparece en un solo operando, la tabla del otro se expande con un eje de tamaño \(1\) y el producto se completa por difusión de ejes. La marginalización de \(Z\) suma el eje de \(Z\) y lo retira del alcance:
+\begin{equation}
+  \Bigl(\sum_{Z}\phi\Bigr)(\mathbf{y})
+  =
+  \sum_{z\in\mathrm{Dom}(Z)} \phi(\mathbf{y},z).
+  \label{eq:marginal}
+\end{equation}
+
+\subsection{Eliminación de variables}
+
+La consulta pide \(P(Q\mid E{=}e)\), con \(Q\) y \(E\) disjuntos. Sea \(H\) el conjunto de variables que no están en \(Q\) ni en \(E\). A partir de~\eqref{eq:factorizacion},
+\begin{equation}
+  P(Q\mid E{=}e)
+  =
+  \frac{1}{P(E{=}e)}
+  \sum_{H}
+  \prod_{i=1}^{n}
+  P\bigl(X_i \mid \mathrm{Pa}(X_i)\bigr)\Big|_{E=e}.
+  \label{eq:consulta}
+\end{equation}
+El motor no construye el producto completo. Opera por factores, en cinco pasos.
+
+\begin{enumerate}
+  \item \textbf{Reducción por evidencia.} Cada factor se corta en los estados observados que pertenecen a su alcance. La variable observada sale del factor. Una evidencia de probabilidad cero deja un factor cuya suma es \(0\), y la condicional no queda definida.
+  \item \textbf{Orden de eliminación.} Si el cliente no envía un orden, las variables de \(H\) se ordenan con la heurística \emph{min-degree} descrita abajo.
+  \item \textbf{Producto y marginalización.} Para cada \(Z\in H\), se multiplican los factores que contienen \(Z\) y se suma \(Z\). El factor resultante sustituye a los que entraron al producto.
+  \item \textbf{Cierre.} Se multiplican los factores que quedan, incluidos los factores constantes que guardan el peso de la evidencia. El resultado \(\psi_{Q}\) está definido sobre \(Q\).
+  \item \textbf{Normalización.} \(P(E{=}e)=\sum \psi_{Q}\) y
+  \begin{equation}
+    P(Q\mid E{=}e)=\frac{\psi_{Q}}{\sum \psi_{Q}}.
+    \label{eq:normalizacion}
+  \end{equation}
+  Los ejes del factor devuelto siguen el orden de \(Q\) pedido en la consulta.
+\end{enumerate}
+
+\subsection{Heurística min-degree y ancho inducido}
+
+El orden cambia el tamaño de los factores intermedios y no cambia la posterior, siempre que sea una permutación de \(H\). El grafo moral \(G^{m}\) se obtiene al olvidar la dirección de las aristas y al conectar entre sí a los padres de un mismo hijo. Sobre ese grafo no dirigido, min-degree repite lo siguiente: entre las variables de \(H\) que aún no salen, elige la de menor grado actual; a igualdad de grado, elige el nombre; añade aristas de relleno entre los vecinos que siguen en \(H\); y retira el vértice.
+
+Sea \(\pi=(Z_1,\ldots,Z_{|H|})\) ese orden. El ancho del paso \(i\) es el número de vecinos con los que \(Z_i\) queda ligada al eliminarse. El ancho inducido del orden es el máximo de esos anchos:
+\begin{equation}
+  w(\pi)=\max_{i} \bigl|\mathrm{vecinos\ de\ } Z_i \text{ en el grafo inducido}\bigr|.
+  \label{eq:ancho}
+\end{equation}
+En la implementación medida para esta memoria, \(w(\pi)\) es el número de variables del producto más grande menos uno. Con dominios de cardinalidad \(d\), ese producto tiene a lo más \(d^{\,w(\pi)+1}\) celdas. El \emph{treewidth} del grafo moral es el mínimo de \(w(\pi)\) sobre todos los órdenes. Calcularlo es NP-completo. Min-degree no busca ese mínimo: produce un orden barato cuyo ancho es una cota superior del treewidth. El costo del orden ejecutado queda en
+\begin{equation}
+  O\bigl(|H|\, d^{\,w(\pi)+1}\bigr),
+  \label{eq:costo}
+\end{equation}
+frente a la enumeración de la conjunta, que recorre \(\prod_i |\mathrm{Dom}(X_i)|\) asignaciones y, en las redes binarias de esta memoria, \(2^{n}\) celdas.
+
+\subsection{Construcción del grafo moral y aristas de relleno}
+\label{sec:moral}
+
+El grafo sobre el que min-degree mide el grado no es \(G\). Es el grafo moral \(G^{m}=(V,E^{m})\), no dirigido, que construye \texttt{\_default\_elimination\_order} en dos pasos. El primero olvida la dirección: cada arco \((u,v)\in A\) aporta la arista \(\{u,v\}\). El segundo casa a los padres de un mismo hijo. Si \(\mathrm{Pa}(c)=\{p_1,\ldots,p_k\}\) con el orden de inserción de las aristas, el código recorre los pares \(i<j\) y ejecuta \texttt{moral.add\_edge(p\_i, p\_j)}. En conjunto,
+\begin{equation}
+  E^{m}
+  =
+  \bigl\{\{u,v\}:(u,v)\in A\ \text{o}\ (v,u)\in A\bigr\}
+  \cup
+  \bigl\{\{p,p'\}:\exists\, c,\ p,p'\in\mathrm{Pa}(c),\ p\neq p'\bigr\}.
+  \label{eq:moral}
+\end{equation}
+La segunda unión es la que crea adyacencias que \(G\) no tenía. Esas aristas no son todavía de relleno: son la moralización. Su efecto algebraico es que cada familia \(\{X_i\}\cup\mathrm{Pa}(X_i)\) queda como un clique de \(G^{m}\). El factor de la CPT, cuyo alcance es exactamente esa familia, cabe en un clique. \texttt{add\_edge} de NetworkX es idempotente, así que un par de padres que ya estaba unido por un arco dirigido no duplica la arista: solo se registra la moralización cuando \texttt{has\_edge} era falso.
+
+La eliminación mantiene un grafo de trabajo que empieza en \(G^{m}\). Sea \(H\) el conjunto oculto y \(R\) el subconjunto que aún no sale. En el paso de \(Z\in R\) el código separa dos usos del vecindario. El grado que decide el mínimo es \(\deg(Z)\) en el grafo completo de ese momento, así que cuentan los vecinos de la consulta y de la evidencia. Las aristas nuevas, en cambio, solo se tienden entre vecinos que siguen en \(R\):
+\begin{equation}
+  N_{R}(Z)=\{v\in R\setminus\{Z\}:\{Z,v\}\in E^{m}\}.
+  \label{eq:vecinos}
+\end{equation}
+Para cada par de \(N_{R}(Z)\) que no sea ya una arista, \texttt{add\_edge} inserta esa arista y después retira \(Z\). Esas aristas nuevas son las de relleno, o \emph{fill-in edges}. Formalmente, el relleno del paso es
+\begin{equation}
+  F(Z)
+  =
+  \bigl\{\{u,v\}:u,v\in N_{R}(Z),\ u\neq v,\ \{u,v\}\notin E^{m}\bigr\},
+  \label{eq:fillin}
+\end{equation}
+y el grafo del paso siguiente es \((V\setminus\{Z\},\, (E^{m}\cup F(Z))\setminus\{\text{aristas incidentes en }Z\})\). El desempate, si dos vértices de \(R\) tienen el mismo grado, es el orden lexicográfico del nombre: \texttt{min(remaining, key=lambda node: (degree, node))}.
+
+Un par de \(N_{R}(Z)\) que la moralización ya unió no produce relleno. El relleno aparece cuando \(Z\) tiene dos vecinos ocultos que no son copadres ni estaban ligados por el esqueleto. La figura~\ref{fig:moral} recorre ese caso con el mismo método. El DAG de cinco vértices tiene arcos \(A\to B\), \(A\to C\), \(B\to D\), \(C\to E\) y \(D\to E\). La consulta es \(E\), de modo que \(H=\{A,B,C,D\}\). El único hijo con dos padres es \(E\), y sus padres \(C\) y \(D\) no eran adyacentes: la moralización añade exactamente \(\{C,D\}\). Los grados en \(G^{m}\) son \(\deg(A)=\deg(B)=\deg(E)=2\) y \(\deg(C)=\deg(D)=3\). Entre las ocultas, el mínimo es el par \((2,A)\), porque \(B\) también tiene grado \(2\) y el nombre \(A\) va antes. \(N_{R}(A)=\{B,C\}\) y \(\{B,C\}\) no está en \(G^{m}\), así que \(F(A)=\{\{B,C\}\}\). \texttt{\_default\_elimination\_order} devuelve en este grafo el orden \(A,B,C,D\); el único relleno del orden es esa arista.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      nodo/.style={circle, draw=linkblue, thick, inner sep=0pt,
+                   minimum size=6.6mm, font=\small},
+      consulta/.style={nodo, fill=uifill},
+      fuera/.style={nodo, draw=black!40, text=black!45, dashed},
+      dir/.style={-{Stealth[length=1.8mm]}, semithick, linkblue},
+      base/.style={semithick, black!75},
+      moral/.style={semithick, dashed, teal!70!black},
+      relleno/.style={very thick, dashed, orange!85!black},
+      titulo/.style={font=\footnotesize\bfseries, anchor=south}
+    ]
+    \node[titulo] at (0,2.55) {1. DAG};
+    \node[nodo] (A) at (0,1.55) {$A$};
+    \node[nodo] (B) at (-1.15,0.35) {$B$};
+    \node[nodo] (C) at (1.15,0.35) {$C$};
+    \node[nodo] (D) at (-1.15,-0.85) {$D$};
+    \node[consulta] (E) at (1.15,-0.85) {$E$};
+    \draw[dir] (A) -- (B);
+    \draw[dir] (A) -- (C);
+    \draw[dir] (B) -- (D);
+    \draw[dir] (C) -- (E);
+    \draw[dir] (D) -- (E);
+
+    \begin{scope}[xshift=5.35cm]
+      \node[titulo] at (0,2.55) {2. Grafo moral $G^{m}$};
+      \node[nodo] (A2) at (0,1.55) {$A$};
+      \node[nodo] (B2) at (-1.15,0.35) {$B$};
+      \node[nodo] (C2) at (1.15,0.35) {$C$};
+      \node[nodo] (D2) at (-1.15,-0.85) {$D$};
+      \node[consulta] (E2) at (1.15,-0.85) {$E$};
+      \draw[base] (A2) -- (B2);
+      \draw[base] (A2) -- (C2);
+      \draw[base] (B2) -- (D2);
+      \draw[base] (C2) -- (E2);
+      \draw[base] (D2) -- (E2);
+      \draw[moral] (C2) -- (D2);
+    \end{scope}
+
+    \begin{scope}[xshift=10.7cm]
+      \node[titulo] at (0,2.55) {3. Relleno al sacar $A$};
+      \node[fuera] (A3) at (0,1.55) {$A$};
+      \node[nodo] (B3) at (-1.15,0.35) {$B$};
+      \node[nodo] (C3) at (1.15,0.35) {$C$};
+      \node[nodo] (D3) at (-1.15,-0.85) {$D$};
+      \node[consulta] (E3) at (1.15,-0.85) {$E$};
+      \draw[base] (B3) -- (D3);
+      \draw[base] (C3) -- (E3);
+      \draw[base] (D3) -- (E3);
+      \draw[moral] (C3) -- (D3);
+      \draw[relleno] (B3) -- (C3);
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Tres estados del procedimiento de \texttt{\_default\_elimination\_order}. El arco discontinuo del centro es la moralización \(\{C,D\}\), el par de padres de \(E\). El arco grueso de la derecha es el relleno \(\{B,C\}\) que aparece al eliminar \(A\). \(E\), en azul, es la consulta y no entra en \(H\).}
+  \label{fig:moral}
+\end{figure}
+
+La distinción entre grado y relleno importa al leer el ancho. El grado que ordena incluye consulta y evidencia; el relleno no las une entre sí ni con una oculta que solo quedó acoplada a través de un factor intermedio. Por eso el tamaño de la tabla que el motor materializa se mide en el producto de factores, no se lee solo del grado. La sección~\ref{sec:pruebas} aplica las dos cuentas a la red de diez nodos: allí la moralización sí añade cuatro aristas, y el bucle de relleno, sobre la consulta medida, no añade ninguna.
+
+\section{Justificación tecnológica}
+\label{sec:tecnologia}
+
+\subsection{Python, NumPy y FastAPI}
+
+La aritmética de un factor es un producto, una suma y un corte sobre ejes de un arreglo. NumPy expresa esas tres operaciones sin escribir un bucle por celda: \texttt{np.transpose} y \texttt{np.expand\_dims} alinean alcances, el producto de arreglos aplica la difusión, y \texttt{np.sum} marginaliza un eje. El tipo de las tablas es \texttt{float64}. No hay un motor simbólico: la estructura algebraica, qué variables entran en cada factor, vive en las listas de nombres, y el número vive en el arreglo. Python mantiene esa combinación en pocas clases y es el lenguaje en el que ya están NetworkX y la suite de pruebas.
+
+NetworkX aporta el \texttt{DiGraph}, la prueba de aciclicidad por ordenamiento topológico y el grafo moral sobre el que se calcula el grado. Reimplementar el DAG solo para diez nodos ahorraría una dependencia y duplicaría una pieza ya probada. La cota de diez nodos hace irrelevante el costo de esas estructuras.
+
+FastAPI publica el núcleo como un servicio HTTP local. Pydantic describe el JSON de entrada y rechaza, con código \(422\), un documento que no cumple el esquema, antes de tocar el grafo. Uvicorn sirve el proceso en \texttt{127.0.0.1:8000}. El cálculo queda fuera del navegador: el cliente no reimplementa la eliminación y la misma API puede probarse con \texttt{pytest} sin abrir la interfaz. El servicio es local a propósito. La red y las tablas no salen de la máquina, y CORS solo acepta orígenes en \texttt{localhost} y \texttt{127.0.0.1}.
+
+\subsection{Cliente web multiplataforma}
+
+La interfaz es una aplicación Vite con React~19, escrita en JavaScript (JSX), y el lienzo es React Flow (\texttt{@xyflow/react}). El repositorio no incluye un paso de compilación de TypeScript: los módulos están en \texttt{frontend/src} como \texttt{.jsx} y \texttt{.js}. El contrato de datos ya está fijado por los modelos Pydantic, así que un tipado estático en el cliente sería una capa adicional sobre el mismo JSON, no un requisito del cálculo.
+
+Se eligió un cliente web, y no un toolkit de escritorio ligado a un sistema operativo, para que la misma GUI corra en Windows, GNU/Linux y macOS. El navegador dibuja el grafo, edita las tablas y habla HTTP. Vite publica el puerto \(5173\) y, en desarrollo, reenvía \path{/api} a \path{http://127.0.0.1:8000}. Tailwind participa solo en el estilo. Chrome, Firefox y Edge recientes cubren las tres plataformas sin un instalador distinto.
+
+\subsection{Arranque en un solo proceso}
+\label{sec:lanzadores}
+
+El uso previsto no abre dos terminales. En Windows el lanzador es \texttt{iniciar\_bayeslab.bat}. En GNU/Linux y macOS es \texttt{iniciar\_bayeslab.sh}. Los dos hacen el mismo recorrido desde la raíz del proyecto.
+
+\begin{enumerate}
+  \item Sitúan el directorio de trabajo en la carpeta del script.
+  \item Crean \texttt{.venv} si no existe. El script de Windows prueba \texttt{py -3} y, si no está, \texttt{python}. El de Unix prueba \texttt{python3} y después \texttt{python}.
+  \item Ejecutan \texttt{import fastapi, uvicorn, pydantic, numpy, networkx}. Si esa importación falla, instalan \texttt{requirements.txt} con el pip del entorno.
+  \item Si falta \texttt{frontend/dist/index.html}, entran en \texttt{frontend/}, instalan \texttt{node\_modules} cuando no está y lanzan \texttt{npm run build}. Sin Node.js el script se detiene y lo dice: el build ya generado pesa cerca de 520~KB y viaja con el proyecto, así que el arranque habitual no lo necesita.
+  \item Abren el navegador en \url{http://127.0.0.1:8000}. Windows usa \texttt{start} tras una espera corta; macOS usa \texttt{open} y GNU/Linux \texttt{xdg-open}.
+  \item Sustituyen el proceso por Uvicorn, sin recarga:
+\end{enumerate}
+
+\begin{lstlisting}[caption={Proceso único que dejan los dos lanzadores.}]
+python -m uvicorn src.api.main:app --host 127.0.0.1 --port 8000
+\end{lstlisting}
+
+\texttt{\_mount\_frontend} corre al importar \texttt{src.api.main}. Si \texttt{frontend/dist/index.html} existe, monta \texttt{StaticFiles} en \path{/} con \texttt{html=True}, y lo hace después de \texttt{include\_router}. Starlette resuelve en orden de registro, de modo que \path{/api/*}, \path{/docs} y \path{/openapi.json} siguen en la API, y el resto de las rutas entrega el build. Axios, en ese build, usa base vacía cuando no hay \texttt{VITE\_API\_URL}, así que \texttt{POST /api/infer} pega en el mismo origen \url{http://127.0.0.1:8000}. El modo de dos procesos, Vite en el puerto \(5173\) y Uvicorn con \texttt{--reload}, queda para desarrollar la interfaz. La sección~\ref{sec:interfaz} repite el gesto de un clic desde el punto de vista de quien opera la ventana.
+
+\section{Arquitectura del software y diseño de componentes}
+\label{sec:arquitectura}
+
+BayesLab son dos procesos en la misma máquina. El navegador conserva el estado visual. El servidor es sin estado de sesión: cada petición trae la red completa y la respuesta no depende de una petición anterior.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      font=\small,
+      caja/.style={draw=linkblue, rounded corners=2pt, align=center,
+                   inner sep=7pt, text width=5.5cm, minimum height=1.55cm},
+      flecha/.style={-{Stealth[length=2.2mm]}, semithick, linkblue}
+    ]
+    \node[caja, fill=uifill] (ui) {%
+      \textbf{Cliente}\\[0.12em]
+      \texttt{http://127.0.0.1:8000}\\
+      {\footnotesize \texttt{StaticFiles} de \texttt{frontend/dist/}}\\
+      {\footnotesize + rutas \texttt{/api/*}}\\
+      {\scriptsize puerto 5173: solo desarrollo}};
+    \node[caja, fill=apifill, right=1.7cm of ui] (api) {%
+      \textbf{API FastAPI}\\[0.15em]
+      Uvicorn, puerto 8000\\
+      \texttt{/api/validate}, \texttt{/save}, \texttt{/infer}};
+    \node[caja, fill=corefill, below=1.15cm of api] (core) {%
+      \textbf{Núcleo matemático}\\[0.15em]
+      \texttt{BayesianNetwork}, \texttt{Factor},\\
+      \texttt{VariableEliminationEngine}};
+    \draw[flecha] ([yshift=2.4mm]ui.east) -- node[above, font=\scriptsize]
+      {POST JSON} ([yshift=2.4mm]api.west);
+    \draw[flecha] ([yshift=-2.4mm]api.west) -- node[below, font=\scriptsize]
+      {posterior y bitácora} ([yshift=-2.4mm]ui.east);
+    \draw[flecha] (api) -- node[right, font=\scriptsize, align=center]
+      {construye y consulta} (core);
+  \end{tikzpicture}
+  \caption{Arquitectura cliente-servidor. Las dos flechas horizontales son el mismo canal HTTP: la red y la consulta suben, y la distribución normalizada baja. En el uso estándar ambos se sirven desde \url{http://127.0.0.1:8000}: \texttt{StaticFiles} entrega \texttt{frontend/dist/} y las rutas \texttt{/api/*} comparten ese origen. El puerto 5173 aplica solo en modo desarrollo.}
+  \label{fig:arquitectura}
+\end{figure}
+
+El flujo de una consulta es el siguiente.
+
+\begin{enumerate}
+  \item El cliente arma el payload con \texttt{toPayload}: nodos con estados y posición, aristas de padre a hijo, y una CPT por nodo.
+  \item Axios envía \texttt{POST /api/infer} con la red y la consulta. En el uso estándar el navegador habla con \url{http://127.0.0.1:8000}, el mismo origen que sirve \texttt{frontend/dist/}. En desarrollo, Vite hace de proxy y ese origen pasa al puerto \(5173\).
+  \item Pydantic valida el esquema. \texttt{build\_network} exige una CPT por nodo y construye un \texttt{BayesianNetwork}.
+  \item \texttt{VariableEliminationEngine.query} calcula la posterior y, con \texttt{return\_log=True}, la lista de pasos.
+  \item La respuesta JSON trae la distribución, con tabla y celdas nombradas, el orden de eliminación y el factor intermedio de cada variable oculta.
+  \item El panel de inferencia pinta las probabilidades a cuatro decimales, el orden y la bitácora. El valor completo queda en el texto emergente de la cifra.
+\end{enumerate}
+
+\subsection{Endpoints REST}
+
+El enrutador cuelga de \path{/api}. Los tres endpoints de la aplicación son \texttt{POST}. FastAPI añade por su cuenta la documentación interactiva en \path{/docs}.
+
+\begin{table}[H]
+  \centering
+  \caption{Contrato HTTP del servicio.}
+  \label{tab:endpoints}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.45cm} c Y@{}}
+    \toprule
+    Método y ruta & Éxito & Función \\
+    \midrule
+    \texttt{POST /api/network/validate}
+      & 200
+      & Comprueba tamaño, DAG y que cada fila de CPT sume \(1\). \\
+    \addlinespace
+    \texttt{POST /api/network/save}
+      & 200
+      & Valida la red, la escribe en disco y devuelve el JSON de descarga. \\
+    \addlinespace
+    \texttt{POST /api/infer}
+      & 200
+      & Devuelve \(P(Q\mid E)\) normalizada, el orden y los factores intermedios. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+El cuerpo de \path{/api/infer} es un objeto con \texttt{network} y \texttt{query}. La consulta trae \texttt{query\_variables}, \texttt{evidence} y, de forma opcional, \texttt{elimination\_order}. Si el orden falta, el motor usa min-degree. Un orden explícito tiene que ser una permutación exacta de las variables ocultas.
+
+Los fallos comparten el cuerpo \texttt{\{ok: false, error, detail\}}. Un ciclo responde \(400\) con \texttt{error = "cycle"}. Una CPT que no suma \(1\), un dominio imposible o una evidencia de probabilidad cero responden \(400\) con \texttt{error = "validation"}. Un JSON que no cumple los modelos responde \(422\). Un fallo no clasificado responde \(500\) sin devolver el rastreo.
+
+\subsection{Esquemas Pydantic de petición y respuesta}
+\label{sec:pydantic}
+
+Cada modelo de entrada declara \texttt{model\_config = ConfigDict(extra="forbid")}. Una clave desconocida no entra al grafo: FastAPI responde \(422\) con \texttt{error = "schema"} y la lista \texttt{errors} que arma Pydantic. La validez semántica es otra capa. \texttt{build\_network} exige una CPT por nodo, y \texttt{BayesianNetwork.from\_dict} vuelve a rechazar el tamaño, el ciclo y la fila que no suma \(1\). Eso ya es un \(400\), no un \(422\).
+
+\texttt{POST /api/network/validate} y \texttt{POST /api/network/save} reciben el mismo \texttt{NetworkPayload}. \texttt{POST /api/infer} recibe \texttt{InferenceRequest}, que envuelve ese payload y un \texttt{QueryPayload}. La tabla~\ref{tab:pydantic-in} es el contrato de entrada. La tabla~\ref{tab:pydantic-out} es el de salida. Los tipos son los anotados en \texttt{src/api/main.py}.
+
+\begin{table}[H]
+  \centering
+  \caption{Modelos Pydantic de las tres peticiones. \texttt{validate} y \texttt{save} comparten \texttt{NetworkPayload}.}
+  \label{tab:pydantic-in}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}Y Y Y@{}}
+    \toprule
+    Modelo y campo & Tipo & Restricción \\
+    \midrule
+    \texttt{PositionModel.x}, \texttt{.y}
+      & \texttt{float}
+      & Objeto de exactamente esas dos claves. \\
+    \addlinespace
+    \texttt{NodeModel.name}
+      & \texttt{str}
+      & \texttt{min\_length=1} y no solo espacios. \\
+    \addlinespace
+    \texttt{NodeModel.states}
+      & \texttt{list[str]}
+      & Al menos un estado, ninguno vacío. \\
+    \addlinespace
+    \texttt{NodeModel.position}
+      & \texttt{PositionModel} o nulo
+      & Puede omitirse. \\
+    \addlinespace
+    \texttt{EdgeModel.parent}, \texttt{.child}
+      & \texttt{str}
+      & \texttt{min\_length=1}. El sentido es padre hacia hijo. \\
+    \addlinespace
+    \texttt{CPTModel.node}
+      & \texttt{str}
+      & Dueño de la tabla. \\
+    \addlinespace
+    \texttt{CPTModel.values}
+      & lista anidada
+      & Números finitos, sin booleanos ni listas vacías. Plana en orden C o con forma \texttt{(*padres, nodo)}. \\
+    \addlinespace
+    \texttt{CPTModel.variables}
+      & \texttt{list[str]} o nulo
+      & Si falta, el servidor usa los padres en orden de arista y agrega el nodo. \\
+    \addlinespace
+    \texttt{NetworkPayload}
+      & \texttt{nodes}, \texttt{edges}, \texttt{cpts}
+      & Cuerpo de \texttt{/network/validate} y de \texttt{/network/save}. \\
+    \addlinespace
+    \texttt{QueryPayload.query\_variables}
+      & \texttt{list[str]}
+      & \texttt{min\_length=1}. El orden es el de los ejes de la respuesta. \\
+    \addlinespace
+    \texttt{QueryPayload.evidence}
+      & \texttt{dict[str,str]}
+      & Vacío si no se condiciona. \\
+    \addlinespace
+    \texttt{QueryPayload.elimination\_order}
+      & \texttt{list[str]} o nulo
+      & Ausente o nulo: min-degree. Si viene, permutación exacta de las ocultas. \\
+    \addlinespace
+    \texttt{InferenceRequest}
+      & \texttt{network}, \texttt{query}
+      & Cuerpo de \texttt{POST /api/infer}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Modelos de respuesta. El cuerpo de error no es un \texttt{BaseModel}: lo arma \texttt{\_error\_body}.}
+  \label{tab:pydantic-out}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.55cm} Y Y@{}}
+    \toprule
+    Ruta y modelo & Campo & Contenido \\
+    \midrule
+    \texttt{/network/validate} \newline \texttt{ValidationResponse}
+      & \texttt{ok}, \texttt{message}, \texttt{node\_count}, \texttt{edge\_count}, \texttt{nodes}
+      & \texttt{ok} queda en verdadero. \texttt{nodes} sigue el orden de alta. \\
+    \addlinespace
+    \texttt{/network/save} \newline \texttt{SaveResponse}
+      & \texttt{filename}, \texttt{path}, \texttt{network}, \texttt{network\_json}
+      & \texttt{network} es \texttt{to\_dict}: CPT embebida en cada nodo. \texttt{network\_json} es ese texto indentado, el que descarga el navegador. \\
+    \addlinespace
+    \texttt{/infer} \newline \texttt{InferenceResponse}
+      & \texttt{distribution}, \texttt{elimination\_order}, \texttt{steps}
+      & Posterior normalizada, el orden ejecutado y un paso por variable oculta. \\
+    \addlinespace
+    \texttt{DistributionModel}
+      & \texttt{variables}, \texttt{states}, \texttt{shape}, \texttt{values}, \texttt{cells}
+      & \texttt{values} es la tabla anidada. \texttt{cells} repite cada celda como \texttt{ProbabilityCell}: \texttt{assignment} y \texttt{probability}. \\
+    \addlinespace
+    \texttt{EliminationStepModel}
+      & \texttt{variable}, \texttt{input\_scopes}, \texttt{output\_*}
+      & Alcance de cada factor que entró al producto, y la tabla de \(\tau\) todavía sin normalizar la consulta: \texttt{output\_variables}, \texttt{output\_states}, \texttt{output\_values}. \\
+    \addlinespace
+    Error \(400\), \(422\), \(500\)
+      & \texttt{ok}, \texttt{error}, \texttt{detail}
+      & \texttt{ok} es falso. \texttt{error} vale \texttt{cycle}, \texttt{validation}, \texttt{type}, \texttt{schema} o \texttt{internal}. El \(422\) añade \texttt{errors}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+El guardado escribe \path{data/networks/red-AAAAMMDD-HHMMSS.json}, o el directorio de la variable de entorno \texttt{BAYESLAB\_NETWORK\_DIR}. La respuesta incluye además \texttt{network\_json}, y el navegador descarga ese texto. El archivo del servidor y la descarga son la misma serialización.
+
+\section{Representación interna de datos y formato JSON}
+\label{sec:datos}
+
+\subsection{Estructuras en memoria}
+
+El servidor guarda la red en un \texttt{DiGraph} de NetworkX. Cada nodo tiene tres atributos: el nombre, que es la clave del vértice; la lista \texttt{states}, cuyo orden es el orden de los índices del eje; y \texttt{position}, un par \(\{x,y\}\) o \texttt{None}. La arista sale del padre y entra al hijo. El orden de los predecesores es el orden en que se agregaron las aristas, y ese mismo orden es el de los ejes padres de la CPT.
+
+Las tablas no viven en el grafo. Un diccionario \texttt{\_cpts} asocia el nombre del nodo a un \texttt{Factor}. El factor guarda \texttt{variables}, \texttt{domain} y \texttt{values}. La forma del arreglo es la tupla de cardinalidades. Cambiar los padres de un nodo invalida su CPT: \texttt{add\_edge} la retira y hay que volver a asignarla. Al guardar, cada fila se proyecta al símplice. Los negativos de magnitud menor que \(10^{-5}\) se recortan a cero, se exige que la fila sume \(1\) dentro de esa tolerancia y se renormaliza para que la suma almacenada sea exactamente \(1\).
+
+En el navegador la red es un par \(\{\texttt{nodes},\texttt{edges}\}\) de React Flow. El identificador del nodo es su nombre. \texttt{data.states} y \texttt{data.cpt} guardan el dominio y la tabla plana, en orden de fila mayor, con el estado del nodo como índice más rápido. La posición es la del lienzo.
+
+\subsection{Esquema JSON}
+
+Hay dos presentaciones del mismo contenido, y el cliente acepta las dos en \texttt{importDocument}.
+
+La presentación de la API, que es la de los archivos de \path{data/test_networks/}, separa las tablas en una lista \texttt{cpts}. Cada elemento nombra su nodo, declara \texttt{variables} con los padres y el nodo al final, y trae \texttt{values} como lista anidada o plana. Los nodos de esa presentación no embeben la CPT.
+
+La presentación que escribe \texttt{BayesianNetwork.to\_dict}, y que por tanto devuelve \texttt{Guardar}, embebe la CPT en cada nodo. El campo \texttt{cpt} es \texttt{null} si la tabla aún no existe, o un objeto con \texttt{variables} y \texttt{values} planos en orden C. No hay lista \texttt{cpts} de primer nivel. Al reconstruir, \texttt{from\_dict} vuelve a exigir entre \(3\) y \(10\) nodos, vuelve a rechazar ciclos y vuelve a validar cada fila.
+
+\begin{table}[H]
+  \centering
+  \caption{Campos del documento JSON. Los nombres largos parten después de los corchetes para no invadir la columna siguiente.}
+  \label{tab:json}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.15cm} >{\raggedright\arraybackslash}p{2.55cm} Y@{}}
+    \toprule
+    Campo & Tipo & Significado \\
+    \midrule
+    \texttt{nodes[]}
+      & lista
+      & Una entrada por variable. \\
+    \addlinespace
+    \texttt{nodes[].name}
+      & texto
+      & Identificador único y no vacío. \\
+    \addlinespace
+    \texttt{nodes[].states}
+      & lista de textos
+      & Dominio, sin vacíos ni repetidos. El orden es el de los índices. \\
+    \addlinespace
+    \texttt{nodes[].position}
+      & \(\{x,y\}\) o nulo
+      & Coordenadas del lienzo. \\
+    \addlinespace
+    \texttt{nodes[].cpt}
+      & objeto o nulo
+      & CPT embebida en el formato de \texttt{save\_json}. \\
+    \addlinespace
+    \texttt{edges[]}
+      & lista
+      & Cada arista es \{\texttt{parent}, \texttt{child}\}. \\
+    \addlinespace
+    \texttt{cpts[]}
+      & lista
+      & CPT separadas del formato de la API y de las redes de prueba. \\
+    \addlinespace
+    \texttt{cpts[].node}
+      & texto
+      & Nodo dueño de la tabla. \\
+    \addlinespace
+    \texttt{cpts[].variables}
+      & lista de textos
+      & Ejes, padres y después el nodo. \\
+    \addlinespace
+    \texttt{cpts[].values}
+      & lista numérica
+      & Potenciales finitos. Cada fila de padres suma \(1\). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Fragmento de la red de ciberseguridad}
+
+El archivo \path{data/test_networks/red_06_ciberseguridad_10.json} usa la presentación de la API. Tiene diez nodos, once aristas y diez CPT. Los tres listados siguientes están copiados de ese archivo: el nodo raíz \texttt{RuidoTermico}, dos de sus aristas y su CPT marginal. El resto de las tablas sigue el mismo esquema, con \texttt{values} anidados según el número de padres.
+
+\begin{lstlisting}[style=json,caption={Nodo \texttt{RuidoTermico} en \texttt{red\_06\_ciberseguridad\_10.json}.}]
+{
+  "name": "RuidoTermico",
+  "states": [
+    "Bajo",
+    "Alto"
+  ],
+  "position": {
+    "x": 40.0,
+    "y": 16.0
+  }
+}
+\end{lstlisting}
+
+\begin{lstlisting}[style=json,caption={Aristas que salen de \texttt{RuidoTermico}.}]
+{ "parent": "RuidoTermico", "child": "DecoherenciaCuantica" }
+{ "parent": "RuidoTermico", "child": "TasaErrorTransito" }
+\end{lstlisting}
+
+\begin{lstlisting}[style=json,caption={CPT marginal de \texttt{RuidoTermico}: \(P(\mathrm{Alto})=0.28\).}]
+{
+  "node": "RuidoTermico",
+  "variables": [
+    "RuidoTermico"
+  ],
+  "values": [
+    0.72,
+    0.28
+  ]
+}
+\end{lstlisting}
+
+El índice \(0\) del eje es el primer estado, \texttt{Bajo}. Una CPT con padres anida un nivel por eje. En \texttt{TasaErrorTransito} los ejes son \texttt{DecoherenciaCuantica}, \texttt{RuidoTermico} y \texttt{TasaErrorTransito}, y cada vector final suma \(1\).
+
+\subsection{Petición y respuesta reales de \texttt{POST /api/infer}}
+\label{sec:payload}
+
+El listado siguiente es un cuerpo completo de \texttt{POST /api/infer}. \texttt{network} es el documento \texttt{red\_01\_aspersor\_3.json}, con sus tres nodos, dos aristas y tres CPT. \texttt{query} es la consulta de la tabla~\ref{tab:resultados}: \(P(\text{Lluvia}\mid\text{CespedMojado}=\text{Sí})\). No viaja \texttt{elimination\_order}. El cliente, en \texttt{handleInfer}, manda solo \texttt{query\_variables} y \texttt{evidence}, y el modelo deja el orden en nulo para que el motor use min-degree. La respuesta es la serialización de \texttt{InferenceResponse} que produjo \texttt{infer} sobre ese par. La única variable oculta es \texttt{Rociador}. El paso guarda el potencial sin normalizar: \(0.1\cdot 0.99+0.9\cdot 0.90=0.909\) para Lluvia~=~Sí y \(0.1\cdot 0.90+0.9\cdot 0=0.09\) para Lluvia~=~No. El producto con \(P(\text{Lluvia})=(0.2,\,0.8)\) y la división por su suma, \(0.2538\), dejan \(101/141\) y \(40/141\), que a la precisión de \texttt{float64} son las dos celdas de \texttt{distribution.values}.
+
+\begin{lstlisting}[style=jsonchico,caption={Cuerpo completo enviado a \texttt{POST /api/infer} para el aspersor de tres nodos.}]
+{
+  "network": {
+    "nodes": [
+      {
+        "name": "Lluvia",
+        "states": [
+          "Sí",
+          "No"
+        ],
+        "position": {
+          "x": 200.0,
+          "y": 40.0
+        }
+      },
+      {
+        "name": "Rociador",
+        "states": [
+          "Sí",
+          "No"
+        ],
+        "position": {
+          "x": 40.0,
+          "y": 40.0
+        }
+      },
+      {
+        "name": "CespedMojado",
+        "states": [
+          "Sí",
+          "No"
+        ],
+        "position": {
+          "x": 120.0,
+          "y": 220.0
+        }
+      }
+    ],
+    "edges": [
+      {
+        "parent": "Lluvia",
+        "child": "CespedMojado"
+      },
+      {
+        "parent": "Rociador",
+        "child": "CespedMojado"
+      }
+    ],
+    "cpts": [
+      {
+        "node": "Lluvia",
+        "variables": [
+          "Lluvia"
+        ],
+        "values": [
+          0.2,
+          0.8
+        ]
+      },
+      {
+        "node": "Rociador",
+        "variables": [
+          "Rociador"
+        ],
+        "values": [
+          0.1,
+          0.9
+        ]
+      },
+      {
+        "node": "CespedMojado",
+        "variables": [
+          "Lluvia",
+          "Rociador",
+          "CespedMojado"
+        ],
+        "values": [
+          [
+            [
+              0.99,
+              0.01
+            ],
+            [
+              0.9,
+              0.1
+            ]
+          ],
+          [
+            [
+              0.9,
+              0.1
+            ],
+            [
+              0.0,
+              1.0
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  "query": {
+    "query_variables": [
+      "Lluvia"
+    ],
+    "evidence": {
+      "CespedMojado": "Sí"
+    }
+  }
+}
+\end{lstlisting}
+
+\begin{lstlisting}[style=jsonchico,caption={Respuesta de \texttt{InferenceResponse}. \texttt{steps[0].output\_values} es \(\tau\) antes de normalizar; \texttt{distribution} ya está en el símplice.}]
+{
+  "ok": true,
+  "distribution": {
+    "variables": [
+      "Lluvia"
+    ],
+    "states": {
+      "Lluvia": [
+        "Sí",
+        "No"
+      ]
+    },
+    "shape": [
+      2
+    ],
+    "values": [
+      0.7163120567375887,
+      0.28368794326241137
+    ],
+    "cells": [
+      {
+        "assignment": {
+          "Lluvia": "Sí"
+        },
+        "probability": 0.7163120567375887
+      },
+      {
+        "assignment": {
+          "Lluvia": "No"
+        },
+        "probability": 0.28368794326241137
+      }
+    ]
+  },
+  "elimination_order": [
+    "Rociador"
+  ],
+  "steps": [
+    {
+      "variable": "Rociador",
+      "input_scopes": [
+        [
+          "Rociador"
+        ],
+        [
+          "Lluvia",
+          "Rociador"
+        ]
+      ],
+      "output_variables": [
+        "Lluvia"
+      ],
+      "output_states": {
+        "Lluvia": [
+          "Sí",
+          "No"
+        ]
+      },
+      "output_values": [
+        0.909,
+        0.09000000000000001
+      ]
+    }
+  ]
+}
+\end{lstlisting}
+
+\section{Implementación real del núcleo}
+\label{sec:algoritmo}
+
+\subsection{Detección de ciclos}
+
+El cliente y el servidor rechazan el mismo hecho, un ciclo dirigido, con dos recorridos distintos.
+
+En \path{frontend/src/model/network.js}, \texttt{wouldCreateCycle} busca un camino desde el hijo propuesto hasta el padre. \texttt{hasCycle} colorea el grafo ya construido: blanco es no visitado, gris es la pila activa y negro es terminado. Una arista hacia un vértice gris cierra un ciclo. \texttt{addDependency} rechaza el autoenlace, la arista repetida y el ciclo, y no modifica el grafo si el enlace es ilegal. El algoritmo~\ref{alg:dfs} es ese coloreo.
+
+\begin{algorithm}[H]
+  \caption{Detección de ciclo por búsqueda en profundidad}
+  \label{alg:dfs}
+  \begin{algorithmic}[1]
+    \REQUIRE grafo dirigido $G=(V,A)$
+    \ENSURE verdadero si $G$ tiene un ciclo
+    \STATE $\mathrm{color}(v) \leftarrow \mathrm{blanco}$ para todo $v \in V$
+    \FOR{cada $v \in V$}
+      \IF{$\mathrm{color}(v)$ es blanco y \textsc{Visitar}$(v)$}
+        \RETURN verdadero
+      \ENDIF
+    \ENDFOR
+    \RETURN falso
+    \STATE \textsc{Visitar}$(u)$:
+    \STATE \quad $\mathrm{color}(u) \leftarrow \mathrm{gris}$
+    \FOR{cada sucesor $w$ de $u$}
+      \IF{$\mathrm{color}(w)$ es gris}
+        \RETURN verdadero
+      \ENDIF
+      \IF{$\mathrm{color}(w)$ es blanco y \textsc{Visitar}$(w)$}
+        \RETURN verdadero
+      \ENDIF
+    \ENDFOR
+    \STATE \quad $\mathrm{color}(u) \leftarrow \mathrm{negro}$
+    \RETURN falso
+  \end{algorithmic}
+\end{algorithm}
+
+En el servidor, \texttt{BayesianNetwork.add\_edge} no recorre el grafo a mano. Inserta la arista de forma provisional y llama a \texttt{nx.is\_directed\_acyclic\_graph}, que intenta un ordenamiento topológico. Si el ordenamiento no existe, retira la arista y lanza \texttt{CycleError}. Un autoenlace se rechaza antes de tocar el grafo. La arista rechazada no deja huella, y la CPT del hijo solo se invalida cuando la arista sí queda instalada. \texttt{from\_dict} repite la misma prueba al final de la carga.
+
+\subsection{Eliminación de variables}
+
+\texttt{VariableEliminationEngine.query} implementa la ecuación~\eqref{eq:consulta}. El algoritmo~\ref{alg:ve} sigue el orden del código: validar la red, calcular \(H\), elegir el orden, reducir, eliminar y normalizar.
+
+\begin{algorithm}[H]
+  \caption{Eliminación de variables en \texttt{VariableEliminationEngine}}
+  \label{alg:ve}
+  \begin{algorithmic}[1]
+    \REQUIRE red $B$, consulta $Q$, evidencia $E{=}e$, orden opcional $\pi$
+    \ENSURE factor normalizado de $P(Q \mid E{=}e)$
+    \STATE exigir que $B$ sea un DAG y que cada nodo tenga CPT
+    \STATE $H \leftarrow X \setminus (Q \cup \mathrm{dom}\, E)$
+    \IF{$\pi$ es nulo}
+      \STATE $\pi \leftarrow{}$ \textsc{MinDegree}$(H)$ sobre el grafo moral $G^{m}$
+    \ELSE
+      \STATE exigir que $\pi$ sea una permutación de $H$
+    \ENDIF
+    \STATE $\Phi \leftarrow \{\phi.\mathrm{Reducir}(e) : \phi \in \mathrm{CPT}(B)\}$
+    \FOR{cada $Z$ en $\pi$}
+      \STATE $\Phi_{Z} \leftarrow \{\phi \in \Phi : Z \in \mathrm{alcance}(\phi)\}$
+      \STATE $\tau \leftarrow \bigl(\prod \Phi_{Z}\bigr)$ sumando el eje $Z$
+      \STATE $\Phi \leftarrow (\Phi \setminus \Phi_{Z}) \cup \{\tau\}$
+      \STATE registrar el paso $(Z,\ \mathrm{alcances}(\Phi_{Z}),\ \tau)$
+    \ENDFOR
+    \STATE $\psi_{Q} \leftarrow \prod \Phi$, con los ejes en el orden de $Q$
+    \IF{$\sum \psi_{Q} = 0$}
+      \RETURN error: la evidencia tiene probabilidad cero
+    \ENDIF
+    \RETURN $\psi_{Q} / \sum \psi_{Q}$
+  \end{algorithmic}
+\end{algorithm}
+
+La reducción ignora las claves de la evidencia que no pertenecen al factor, así que la misma evidencia se aplica a todas las CPT. El producto de una lista vacía no ocurre: cada variable oculta tiene que aparecer en algún factor activo, porque cada variable de la red aporta su CPT. Tras la reducción, una variable observada ya no está en ningún alcance y no entra en \(H\).
+
+Min-degree está en \texttt{\_default\_elimination\_order}. Construye el grafo moral una vez y, en cada paso, elige
+\[
+  Z=\arg\min_{v\in H}\bigl(\mathrm{grado}(v),\, \mathrm{nombre}(v)\bigr).
+\]
+El grado cuenta también a las variables de la consulta y de la evidencia: solo se eliminan las de \(H\), pero el grado refleja el tamaño del factor que se va a materializar. Los vecinos que siguen en \(H\) quedan unidos entre sí antes de retirar \(Z\).
+
+El núcleo del bucle, tomado de \path{src/core/inference.py}, es el siguiente.
+
+\begin{lstlisting}[style=python,caption={Reducción, eliminación y cierre en \texttt{query}.}]
+factors = [
+    factor.factor_reduce(evidence)
+    for factor in self.bayes_net.factors()
+]
+for variable in order:
+    factors, step = self._eliminate_variable(factors, variable)
+posterior = self._posterior(factors, query_variables)
+\end{lstlisting}
+
+\texttt{\_eliminate\_variable} multiplica los factores cuyo alcance contiene la variable y llama a \texttt{factor\_marginalize}. \texttt{\_posterior} multiplica lo que queda, reordena los ejes al orden de la consulta y llama a \texttt{normalize}. Si la suma no es estrictamente positiva, la excepción se traduce al mensaje de evidencia imposible. Las CPT de la red no se modifican: las operaciones de \texttt{Factor} devuelven objetos nuevos.
+
+\subsection{Alineación de ejes y producto}
+\label{sec:producto}
+
+El producto no concatena tablas por posición. \texttt{\_aligned\_values} permuta los ejes propios con \texttt{np.transpose} al orden de la unión y abre, con \texttt{np.expand\_dims}, un eje de longitud \(1\) por cada variable que el operando no tiene. El producto de arreglos de NumPy difunde esos ejes. El alcance del resultado conserva el orden del factor izquierdo y añade, al final, las variables que solo están en el derecho. Dos factores que comparten una variable con distinto dominio, incluido el orden de los estados, se rechazan antes de multiplicar.
+
+La memoria del resultado es la del arreglo denso. Un alcance \(S\) de variables binarias ocupa \(8\cdot 2^{|S|}\) bytes en el búfer de \texttt{float64}, porque \texttt{\_as\_values} copia con \texttt{dtype=np.float64}. No hay representación dispersa ni aritmética en espacio logarítmico. Con el ancho \(w(\pi)\) de la sección~\ref{sec:teoria}, el producto más grande del orden pide \(O(d^{\,w(\pi)+1})\) celdas y el mismo orden de bytes. En las redes de esta memoria \(d=2\).
+
+\begin{lstlisting}[style=python,caption={Alineación real en \texttt{src/core/factor.py}: permutación de ejes y difusión.}]
+def _aligned_values(self, target: list[str]) -> np.ndarray:
+    """Reordena y expande los ejes para broadcasting sobre target.
+
+    Las variables propias se permutan con np.transpose al orden en que
+    aparecen en target. Cada variable ausente se inserta como un eje
+    de tamaño 1 con np.expand_dims, de modo que el producto pueda
+    alinear celdas por nombre y no por posición cruda.
+    """
+    target_set = set(target)
+    omitted = [
+        variable for variable in self.variables
+        if variable not in target_set
+    ]
+    if omitted:
+        raise ValueError(
+            "No se puede alinear el factor: el alcance destino omite "
+            f"{omitted}."
+        )
+    if not self.variables:
+        aligned = np.array(self.values, dtype=np.float64, copy=True)
+        for _ in target:
+            aligned = np.expand_dims(aligned, axis=0)
+        return aligned
+    order = [variable for variable in target if variable in self._index]
+    permutation = tuple(self._index[variable] for variable in order)
+    aligned = np.transpose(self.values, permutation)
+    for axis, variable in enumerate(target):
+        if variable not in self._index:
+            aligned = np.expand_dims(aligned, axis=axis)
+    return aligned
+\end{lstlisting}
+
+\begin{lstlisting}[style=python,caption={Cuerpo de \texttt{factor\_product}. La unión de nombres precede a la difusión.}]
+union = list(self.variables)
+result_domain: dict[str, list[str]] = {
+    variable: self.domain[variable] for variable in self.variables
+}
+for variable in other.variables:
+    if variable not in self._index:
+        union.append(variable)
+        result_domain[variable] = other.domain[variable]
+product = self._aligned_values(union) * other._aligned_values(union)
+return Factor(union, result_domain, product)
+\end{lstlisting}
+
+El asterisco de la penúltima línea es el producto de NumPy con difusión, no un bucle escrito en Python. \texttt{factor\_marginalize} suma el eje con \texttt{np.sum} y lo retira del alcance. \texttt{factor\_reduce} arma un índice mixto de enteros y rebanadas: la variable observada se sustituye por el índice de su estado y sale de la lista de variables. \texttt{normalize} divide por la suma solo cuando esa suma es finita y estrictamente positiva.
+
+\subsection{DAG con NetworkX y proyección al símplice}
+\label{sec:simplex}
+
+\texttt{add\_edge} no recorre el grafo a mano. Inserta el arco, pide a NetworkX un ordenamiento topológico a través de \texttt{nx.is\_directed\_acyclic\_graph} y, si no existe, retira el arco antes de propagar \texttt{CycleError}. El autoenlace se rechaza antes de tocar el grafo. La CPT del hijo se invalida solo cuando el arco sí queda instalado: \texttt{\_cpts.pop(child\_name, None)}.
+
+\begin{lstlisting}[style=python,caption={Alta condicional del arco en \texttt{BayesianNetwork.add\_edge}.}]
+self.graph.add_edge(parent_name, child_name)
+if not nx.is_directed_acyclic_graph(self.graph):
+    self.graph.remove_edge(parent_name, child_name)
+    raise CycleError(
+        f"La dependencia {parent_name!r} -> {child_name!r} cierra un ciclo. "
+        "La red debe permanecer como un grafo dirigido acíclico."
+    )
+self._cpts.pop(child_name, None)
+\end{lstlisting}
+
+La proyección al símplice está en \texttt{\_validate\_conditional}. La tolerancia es el atributo de clase \texttt{\_SUM\_TOLERANCE}, igual a \(10^{-5}\). El arreglo ya es \texttt{float64}. El método rechaza no finitos y cualquier entrada menor que \(-10^{-5}\). El ruido negativo que cabe en la tolerancia se recorta a cero con \texttt{np.clip}. Cada fila de padres, el último eje, debe sumar \(1\) dentro de esa tolerancia; si no, el error muestra las sumas. La fila que sí pasa se divide por su suma, de modo que la tabla guardada suma \(1\) en aritmética de \texttt{float64}, no solo dentro de la tolerancia.
+
+\begin{lstlisting}[style=python,caption={Proyección de cada fila de la CPT al símplice, con tolerancia \(10^{-5}\).}]
+if not np.all(np.isfinite(array)):
+    raise ValueError(f"La CPT de {node!r} contiene valores no finitos.")
+if np.any(array < -self._SUM_TOLERANCE):
+    raise ValueError(f"La CPT de {node!r} contiene probabilidades negativas.")
+array = np.clip(array, 0.0, None)
+sums = np.sum(array, axis=-1, keepdims=True)
+if np.any(np.abs(sums - 1.0) > self._SUM_TOLERANCE):
+    rendered = np.array2string(
+        np.squeeze(sums, axis=-1),
+        precision=6,
+        suppress_small=True,
+    )
+    parent_text = ", ".join(parents) if parents else "sin padres"
+    raise ValueError(
+        f"La CPT de {node!r} no suma 1.0 ± {self._SUM_TOLERANCE:g} "
+        f"para cada combinación de padres ({parent_text}). "
+        f"Sumas obtenidas: {rendered}."
+    )
+array /= sums
+return array
+\end{lstlisting}
+
+El épsilon de máquina de \texttt{float64} es \(2^{-52}\approx 2.22\times 10^{-16}\). La tolerancia \(10^{-5}\) está muchos órdenes por encima: absorbe el ruido de un decimal escrito en JSON, como una fila que suma \(0.999999\), y rechaza una fila realmente rota, como \([0.5,\ 0.2]\). No es un umbral de cancelación catastrófica. Los factores intermedios no se normalizan en cada paso, así que sus celdas son potenciales: en la red de diez nodos las sumas de \(\tau\) valen \(2\), \(1\), \(1\), \(2\), \(4\), \(4\), \(2\) y \(1\), no \(1\) hasta el cierre. Con a lo más diez variables y las CPT de las redes de prueba, cuyos valores no nulos se mantienen lejos de \(10^{-300}\), esos productos no se acercan al subdesbordamiento de \texttt{float64}, que empieza cerca de \(10^{-308}\). El caso que el motor sí corta es el de masa nula: \texttt{normalize} se niega a dividir cuando la suma no es estrictamente positiva, y \texttt{\_posterior} traduce esa excepción a evidencia de probabilidad cero.
+
+\section{Descripción de la interfaz y funcionalidades}
+\label{sec:interfaz}
+
+\subsection{Puesta en marcha en un clic}
+
+En Windows basta un doble clic en \texttt{iniciar\_bayeslab.bat}, o ejecutarlo desde la raíz. En GNU/Linux y macOS el equivalente es \texttt{chmod +x iniciar\_bayeslab.sh} y \texttt{./iniciar\_bayeslab.sh}. El navegador abre \url{http://127.0.0.1:8000}. Ese mismo origen sirve la interfaz compilada y las tres rutas \path{/api/*}. No hace falta levantar Vite. Ctrl+C en la ventana del script detiene Uvicorn. El detalle de los pasos, el entorno virtual y el montaje de \texttt{frontend/dist} está en la sección~\ref{sec:lanzadores}. Quien modifica el cliente sigue usando dos procesos: Uvicorn con \texttt{--reload} en el puerto \(8000\) y \texttt{npm run dev} en el puerto \(5173\), con el proxy de \path{/api} declarado en \texttt{frontend/vite.config.js}.
+
+La ventana tiene una barra superior, una lista de variables a la izquierda, el lienzo al centro y un panel a la derecha con las pestañas Nodo e Inferencia.
+
+La edición gráfica ocurre en el lienzo de React Flow. Agregar nodo crea una variable binaria, con estados \texttt{Sí} y \texttt{No} y una CPT uniforme, hasta el tope de diez. Arrastrar un nodo actualiza su posición. Conectar dos manejadores llama a \texttt{addDependency}: el enlace ilegal no se dibuja, y el enlace legal reconstruye la CPT del hijo como distribución uniforme, porque sus padres cambiaron. Suprimir un nodo o una arista hace lo mismo con los hijos afectados. El panel Nodo renombra la variable, edita los estados y escribe cada celda de la CPT. Una fila se puede completar para que sume \(1\). El punto de color de la lista marca una tabla cuya forma o cuyas filas no cuadran con los padres.
+
+La persistencia tiene tres entradas. \textbf{Guardar} llama a \texttt{POST /api/network/save} y descarga el JSON que devolvió el servidor. \textbf{Cargar} lee un archivo local con \texttt{importDocument}, acepta tanto la lista \texttt{cpts} como la CPT embebida, y avisa si el documento trae un ciclo. El menú \textbf{Ejemplo} inserta el aspersor clásico o la red de ciberseguridad de diez nodos, que también está en el catálogo como documento JSON. \textbf{Nueva} vacía el lienzo.
+
+La exportación impresa usa el cuadro de impresión del navegador. Con la pestaña de inferencia visible, Ctrl+P en Windows y GNU/Linux, o Cmd+P en macOS, genera el PDF o la copia en papel de la ventana: grafo, consulta y posterior. El JSON descargado es la otra salida portable. No hay un generador de informes aparte del navegador y del archivo.
+
+La validación de integridad es doble. En el cliente, \texttt{cptIssues} revisa la longitud de la tabla y la suma de cada fila, y \texttt{hasCycle} revisa el grafo. En el servidor, \textbf{Validar} y las operaciones de guardado e inferencia vuelven a comprobar el intervalo de nodos, el DAG y las CPT. Un aviso de la barra superior muestra el mensaje del servidor, que es el texto de \texttt{CycleError} o de \texttt{ValueError}, sin un rastreo interno. Si la red cambia después de una consulta, el panel marca que el resultado ya no corresponde a la pregunta visible.
+
+\section{Pruebas, resultados, limitaciones y posibles mejoras}
+\label{sec:pruebas}
+
+\subsection{Protocolo}
+
+Las cinco redes de la tabla~\ref{tab:resultados} están en \path{data/test_networks/} y sus capturas en \path{ejemplos/}. Cada consulta se resolvió con el orden min-degree del motor y se contrastó, a cuatro decimales, con el desarrollo analítico de los mismos factores. Las dos columnas, la del desarrollo y la de la interfaz, coinciden cifra a cifra. El error absoluto de esa comparación es \(0.0000\).
+
+La red de tres nodos tiene además forma cerrada. Con las CPT de \path{red_01_aspersor_3.json},
+\[
+  P(\text{Lluvia}{=}\text{Sí}\mid\text{CespedMojado}{=}\text{Sí})=\frac{101}{141},
+\]
+y el complemento es \(40/141\). A cuatro decimales ambas son \(0.7163\) y \(0.2837\). La suite \path{tests/test_inference.py} compara el factor del motor con esa fracción, con tolerancia absoluta \(10^{-4}\), y también con la enumeración de la conjunta de tres variables. \path{tests/test_api.py} cubre el contrato HTTP: la red válida, el ciclo, la CPT que no suma \(1\) y la inferencia.
+
+\(w(\pi)\) es el ancho inducido del orden que el motor ejecutó en esa consulta, no el treewidth del grafo moral completo. En el aspersor el grafo moral es un triángulo, de treewidth \(2\), y la consulta solo elimina \texttt{Rociador}, así que el ancho del orden es \(1\). El tamaño máximo de factor es el número de celdas del producto más grande aparecido durante la eliminación. La columna \(2^{n}\) es la conjunta binaria que la eliminación no materializa.
+
+\begin{table}[H]
+  \centering
+  \caption{Cinco redes validadas. La posterior está a cuatro decimales. La columna $\lvert\varepsilon\rvert$ es el error absoluto entre el desarrollo analítico y la interfaz, y en las cinco filas $\lvert\varepsilon\rvert = 0.0000$. $w(\pi)$ es el ancho del orden min-degree medido como el número de variables del producto más grande menos uno. La última columna es $2^{n}$, el tamaño de la conjunta binaria que la eliminación no materializa.}
+  \label{tab:resultados}
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.15cm} Y c c c c c@{}}
+    \toprule
+    Red & Consulta y posterior & $n$ & $\lvert\varepsilon\rvert$ & $w(\pi)$ & Celdas & $2^{n}$ \\
+    \midrule
+    Aspersor \newline \texttt{red\_01}
+      & $P(\text{Lluvia}\mid\text{Césped}{=}\text{Sí})$ \newline Sí $0.7163$, No $0.2837$
+      & $3$ & $0.0000$ & $1$ & $4$ & $8$ \\
+    \addlinespace
+    Alarma \newline \texttt{red\_02}
+      & $P(\text{Robo}\mid\text{Llamada}{=}\text{Sí})$ \newline Sí $0.0163$, No $0.9837$
+      & $4$ & $0.0000$ & $2$ & $8$ & $16$ \\
+    \addlinespace
+    Contratación \newline \texttt{red\_03}
+      & $P(\text{Contrat.}\mid\text{Examen}{=}\text{Sí})$ \newline Sí $0.7802$, No $0.2198$
+      & $5$ & $0.0000$ & $2$ & $8$ & $32$ \\
+    \addlinespace
+    Diagnóstico \newline \texttt{red\_04}
+      & $P(\text{Diagn.}\mid\text{Contagio}{=}\text{Sí})$ \newline Sí $0.6156$, No $0.3844$
+      & $6$ & $0.0000$ & $2$ & $8$ & $64$ \\
+    \addlinespace
+    Ciberseguridad \newline \texttt{red\_06}
+      & $P(\text{Resiliencia}\mid\text{Ruido}{=}\text{Alto})$ \newline Robusto $0.6964$, Frágil $0.3036$
+      & $10$ & $0.0000$ & $3$ & $16$ & $1024$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+En la red de diez nodos el factor más grande tiene \(16\) celdas, frente a \(2^{10}=1024\) asignaciones de la conjunta. El cociente es \(64\). Con variables binarias, \(2^{w(\pi)+1}=2^{4}=16\) coincide con ese factor. El orden ejecutado es AtaqueSideChannel, ExposicionMitM, DecoherenciaCuantica, IntrusionPerimetro, CompromisoCifrado, FalloValidacion, DimensionClave y TasaErrorTransito. La evidencia es un nodo raíz, \(P(\text{RuidoTermico}{=}\text{Alto})=0.28\), y esa es la masa \(P(E)\) antes de normalizar.
+
+\subsubsection{Traza de factores en la red de diez nodos}
+
+La consulta es la posterior de ResilienciaProtocolo dado que RuidoTermico es Alto. El archivo es \path{red_06_ciberseguridad_10.json}. \(H\) tiene ocho variables. La moralización de~\eqref{eq:moral} añade cuatro aristas que el DAG no tenía: TasaErrorTransito con DimensionClave, padres de FalloValidacion; ExposicionMitM con AtaqueSideChannel, padres de IntrusionPerimetro; FalloValidacion con IntrusionPerimetro, padres de CompromisoCifrado; y CompromisoCifrado con DimensionClave, padres de ResilienciaProtocolo. RuidoTermico y DecoherenciaCuantica ya eran adyacentes, así que ser copadres de TasaErrorTransito no crea otra arista.
+
+Sobre ese \(G^{m}\), el bucle de relleno de la consulta no inserta ninguna arista. Cada vez que \(N_{R}(Z)\) tenía dos o más vértices, el par ya estaba en el grafo. El mecanismo de la figura~\ref{fig:moral} está en el código y en esta corrida no dispara. El ancho que sí se paga es el de los productos. La tabla~\ref{tab:traza} es la bitácora de \texttt{return\_log=True}: los alcances entran en el orden en que \texttt{\_eliminate\_variable} los multiplica, \(\lvert\psi\rvert\) es el número de celdas del producto y \(\lvert\tau\rvert\) el de la tabla que reemplaza a esos factores. Las abreviaturas son AS, EM, DC, IP, CC, FV, DK, TE y RP para AtaqueSideChannel, ExposicionMitM, DecoherenciaCuantica, IntrusionPerimetro, CompromisoCifrado, FalloValidacion, DimensionClave, TasaErrorTransito y ResilienciaProtocolo. RuidoTermico no aparece en ningún alcance de entrada: la reducción lo dejó en la constante \(0.28\), y una constante no contiene la variable que el paso elimina.
+
+\begin{table}[H]
+  \centering
+  \caption{Traza exacta de \texttt{red\_06} con evidencia RuidoTermico~=~Alto. La flecha indica el alcance de \(\tau\), el producto sin \(Z\). Las dos filas de \(16\) celdas son el máximo: \(2^{w(\pi)+1}=2^{4}=16\), frente a \(2^{10}=1024\).}
+  \label{tab:traza}
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabularx}{\textwidth}{@{}c l Y r r r@{}}
+    \toprule
+    Paso & $Z$ & Alcances de entrada y salida de $\tau$ & $\lvert\psi\rvert$ & $\lvert\tau\rvert$ & $\sum\tau$ \\
+    \midrule
+    1 & AS & (AS), (EM, AS, IP) $\to$ (EM, IP) & 8 & 4 & 2 \\
+    2 & EM & (EM), (EM, IP) $\to$ (IP) & 4 & 2 & 1 \\
+    3 & DC & (DC), (DC, TE) $\to$ (TE) & 4 & 2 & 1 \\
+    4 & IP & (FV, IP, CC), (IP) $\to$ (FV, CC) & 8 & 4 & 2 \\
+    5 & CC & (CC, DK, RP), (FV, CC) $\to$ (DK, RP, FV) & 16 & 8 & 4 \\
+    6 & FV & (TE, DK, FV), (DK, RP, FV) $\to$ (TE, DK, RP) & 16 & 8 & 4 \\
+    7 & DK & (DK), (TE, DK, RP) $\to$ (TE, RP) & 8 & 4 & 2 \\
+    8 & TE & (TE), (TE, RP) $\to$ (RP) & 4 & 2 & 1 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Las sumas de la última columna son las que devolvió \texttt{np.sum} sobre cada \(\tau\), impresas a seis decimales como enteros. No son distribuciones. Una CPT binaria suma \(1\) en cada combinación de padres; al quedar todavía una variable libre, la tabla entera suma una potencia de dos. El paso \(5\) es el primero que materializa \(16\) celdas. El grado moral de CompromisoCifrado en ese instante es \(3\), el mismo \(w(\pi)\) de la tabla~\ref{tab:resultados}, y \(2^{w(\pi)+1}=16\). El paso \(6\) vuelve a pedir \(16\) celdas aunque el grado moral de FalloValidacion, en el grafo que el heurístico mantiene, ya es \(2\). La diferencia tiene causa en el código: el relleno solo casa vértices de \(R\), y ResilienciaProtocolo es la consulta, así que no recibe arista hacia FalloValidacion cuando sale CompromisoCifrado. El factor \(\tau\) del paso \(5\), en cambio, sí conserva ResilienciaProtocolo junto con FalloValidacion y DimensionClave. Al multiplicarlo por la CPT de FalloValidacion entra también TasaErrorTransito. El tamaño que cuenta para la ecuación~\eqref{eq:costo} es el de esa tabla, \(16\), no el grado residual.
+
+El último \(\tau\), ya sobre ResilienciaProtocolo, vale \(0.6963919981736333\) para Robusto y \(0.30360800182636677\) para Frágil. Esas dos celdas suman \(1\). El producto final multiplica ese vector por la constante \(0.28\) de la evidencia y normaliza. La posterior que devuelve el motor coincide celda a celda con ese \(\tau\): la constante es \(P(E)\) y la división la cancela. A cuatro decimales la interfaz muestra \(0.6964\) y \(0.3036\). El cociente \(1024/16=64\) es el ahorro de no construir la conjunta de las diez binarias.
+
+La red \path{red_05_sensores_10.json} también carga y se infiere. No entra en la tabla porque el conjunto de evidencia pedido para este entregable es el de las cinco redes anteriores, con capturas en \path{ejemplos/}.
+
+\subsection{Limitaciones}
+
+El intervalo de \(3\) a \(10\) nodos es una restricción del código, no del algoritmo. Un dominio puede ser más grande que dos estados, y el costo~\eqref{eq:costo} crece con \(d^{\,w+1}\): diez nodos binarios caben en una conjunta de \(1024\) celdas, y un dominio amplio dentro de un alcance ancho no tiene un segundo tope. La aritmética es \texttt{float64}. Las fracciones exactas, como \(101/141\), se recuperan dentro de la tolerancia de la suite y se muestran redondeadas a cuatro decimales. Min-degree no garantiza el treewidth. La inferencia aproximada, las variables continuas y el aprendizaje de parámetros no están implementados. El servicio no autentica usuarios porque está pensado para \texttt{localhost}.
+
+\subsection{Posibles mejoras}
+
+Un orden de ancho mínimo, o una búsqueda limitada de min-fill, reduciría el factor intermedio en grafos donde la heurística actual se separa del treewidth. Guardar las CPT como racionales permitiría mostrar \(101/141\) sin pasar por cuatro decimales. Subir el tope de nodos tiene sentido acompañado de una cota del ancho, para no aceptar un clique denso que materialice \(2^{n}\). La inferencia aproximada y el aprendizaje de parámetros abrirían otro modo de uso, distinto del cálculo exacto de esta memoria. Tipar el cliente con el mismo esquema Pydantic cerraría la distancia entre el JSON y los módulos JSX, sin cambiar el motor.
+
+\section{Repositorio de GitHub y control de versiones}
+\label{sec:repo}
+
+\subsection{Repositorio oficial}
+
+El repositorio oficial del proyecto es
+
+\begin{center}
+\url{https://github.com/mauriciompaniagua/BayesLab}
+\end{center}
+
+Los dos colaboradores con cuenta en ese repositorio son Mauricio Miguel Paniagua Ramírez (\texttt{mauriciompaniagua}) y Carlos Ivan Martinez Nava (\texttt{ivann146}). La sección~\ref{sec:contribuciones} reparte los módulos entre esas dos cuentas. El código que describe esta memoria es el de esa dirección: el motor en \texttt{src/core}, la API en \texttt{src/api/main.py}, la interfaz en \texttt{frontend/src} y los lanzadores \texttt{iniciar\_bayeslab.bat} e \texttt{iniciar\_bayeslab.sh}.
+
+\subsection{Estructura de directorios}
+
+La raíz es la carpeta que contiene \path{src/}, \path{frontend/}, \path{requirements.txt} y \path{data/}.
+
+\begin{lstlisting}[caption={Directorios del proyecto.}]
+src/core/factor.py            Factor: producto, suma, reduccion
+src/core/bayesian_net.py      DAG, CPT y JSON
+src/core/inference.py         Eliminacion de variables
+src/api/main.py               FastAPI: validar, guardar, inferir
+frontend/src/                 React, lienzo y cliente HTTP
+data/test_networks/           Seis redes JSON, cinco de ellas de evidencia
+data/networks/                Redes guardadas por la API
+ejemplos/                     Capturas de 3, 4, 5, 6 y 10 nodos
+tests/                        pytest del motor y del contrato HTTP
+scripts/generate_test_networks.py
+imagenes_institucion/         Escudo de la UMSNH y escudo de la FIE
+frontend/dist/                build estático servido en el puerto 8000
+iniciar_bayeslab.bat          arranque en un clic, Windows
+iniciar_bayeslab.sh           arranque en un clic, GNU/Linux y macOS
+requirements.txt
+manual_usuario_bayeslab.pdf
+memoria_tecnica_bayeslab.pdf
+README.md
+\end{lstlisting}
+
+\section{Distribución de responsabilidades y contribuciones individuales}
+\label{sec:contribuciones}
+
+El trabajo es de dos integrantes, con las cuentas de GitHub del repositorio \url{https://github.com/mauriciompaniagua/BayesLab}. Mauricio Miguel Paniagua Ramírez (\texttt{mauriciompaniagua}) construyó el motor de eliminación de variables, la validación del DAG y las pruebas de inferencia, y redactó esta memoria. Carlos Ivan Martinez Nava (\texttt{ivann146}) construyó la API REST, la interfaz web en React y las pruebas del contrato HTTP, y redactó el manual de usuario. La tabla~\ref{tab:contrib} detalla ese reparto.
+
+\begin{table}[H]
+  \centering
+  \caption{Módulos, actividades e integrante responsable.}
+  \label{tab:contrib}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}p{3.15cm}p{4.05cm}p{7.55cm}@{}}
+    \toprule
+    Integrante & Módulo & Actividades \\
+    \midrule
+    Mauricio Miguel Paniagua Ramírez \newline \texttt{mauriciompaniagua}
+      & Motor matemático de eliminación de variables \newline \texttt{factor.py}, \texttt{inference.py}
+      & Factores densos, producto por difusión de ejes, reducción por evidencia, marginalización, normalización y orden min-degree con aristas de relleno. La posterior se calcula en la petición y la bitácora registra los factores. \\[0.7em]
+    Mauricio Miguel Paniagua Ramírez \newline \texttt{mauriciompaniagua}
+      & Validación DAG y esquema JSON \newline \texttt{bayesian\_net.py}
+      & Alta de nodos de \(3\) a \(10\), rechazo del ciclo al insertar la arista, CPT cuyas filas suman \(1\) y serialización \texttt{to\_dict} / \texttt{from\_dict}. Una red guardada vuelve a pasar las mismas pruebas. \\[0.7em]
+    Mauricio Miguel Paniagua Ramírez \newline \texttt{mauriciompaniagua}
+      & Suite de pruebas del motor \newline \texttt{tests/test\_inference.py}
+      & Contraste con \(101/141\), enumeración de la conjunta en las redes pequeñas y las cinco consultas de la tabla~\ref{tab:resultados}. El error absoluto a cuatro decimales es \(0.0000\). \\[0.7em]
+    Mauricio Miguel Paniagua Ramírez \newline \texttt{mauriciompaniagua}
+      & Memoria técnica
+      & Fundamentos, arquitectura del motor, formato JSON, algoritmo de eliminación de variables y resultados numéricos de esta memoria. \\[0.7em]
+    Carlos Ivan Martinez Nava \newline \texttt{ivann146}
+      & API REST FastAPI \newline \texttt{src/api/main.py}
+      & Modelos Pydantic, \texttt{POST} de validación, guardado e inferencia, y errores \(400\), \(422\) y \(500\). El navegador y la suite HTTP usan el mismo contrato. \\[0.7em]
+    Carlos Ivan Martinez Nava \newline \texttt{ivann146}
+      & Interfaz gráfica web en React \newline \texttt{frontend/src}
+      & Lienzo React Flow, editor de estados y CPT, panel de consulta, carga y descarga de JSON, y avisos de ciclo o de tablas inválidas. \\[0.7em]
+    Carlos Ivan Martinez Nava \newline \texttt{ivann146}
+      & Suite de pruebas de la API \newline \texttt{tests/test\_api.py}
+      & Contrato HTTP de validación, persistencia e inferencia, con rechazo de ciclos y de CPT ilegales. \\[0.7em]
+    Carlos Ivan Martinez Nava \newline \texttt{ivann146}
+      & Manual de usuario
+      & Instalación, arranque de los dos procesos, operación de la interfaz y las cinco consultas con las capturas de \path{ejemplos/}. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Josue Antonio Flores Cruz formó parte del registro inicial del equipo, pero causó baja de la carrera durante el desarrollo del semestre, por lo que la totalidad de los módulos de software, pruebas y documentación fueron desarrollados y concluidos por los dos integrantes activos.
+
+\section{Conclusiones y referencias bibliográficas}
+\label{sec:conclusiones}
+
+\subsection{Conclusiones}
+
+BayesLab cierra el ciclo planteado en la sección~\ref{sec:intro}. Una red discreta de tres a diez nodos se dibuja en el navegador, se rechaza si deja de ser un DAG, se guarda en JSON y se consulta por eliminación de variables en el momento de la petición. La conjunta no se precalcula. En las cinco redes de la tabla~\ref{tab:resultados} la posterior de la interfaz y la del desarrollo analítico coinciden a cuatro decimales, con error absoluto \(0.0000\), y el factor más grande queda muy por debajo de \(2^{n}\): \(16\) celdas frente a \(1024\) en la red de ciberseguridad.
+
+El costo sigue siendo el de la ecuación~\eqref{eq:costo}. Dentro del tope de diez nodos binarios ese costo cabe en una interacción local. El borde del sistema está escrito en el código: dominios discretos, inferencia exacta, heurística min-degree y un servicio sin sesión pensado para la máquina del usuario.
+
+\subsection{Referencias bibliográficas}
+
+\begin{thebibliography}{9}
+
+\bibitem{russell2021}
+Russell, S. y Norvig, P. (2021).
+\textit{Artificial Intelligence: A Modern Approach}.
+4.\textsuperscript{a}~ed. Pearson.
+Capítulo de razonamiento probabilista sobre redes bayesianas y eliminación de variables.
+
+\bibitem{koller2009}
+Koller, D. y Friedman, N. (2009).
+\textit{Probabilistic Graphical Models: Principles and Techniques}.
+MIT Press.
+Factorización, independencias condicionales, factores y costo en función del ancho inducido.
+
+\bibitem{pearl1988}
+Pearl, J. (1988).
+\textit{Probabilistic Reasoning in Intelligent Systems: Networks of Plausible Inference}.
+Morgan Kaufmann.
+Definición de las redes bayesianas y de la independencia condicional en el grafo.
+
+\bibitem{dechter1999}
+Dechter, R. (1999).
+Bucket elimination: A unifying framework for reasoning.
+\textit{Artificial Intelligence}, 113(1--2), 41--85.
+Eliminación de variables y relación del costo con el ancho inducido del orden.
+
+\end{thebibliography}
+
+\end{document}

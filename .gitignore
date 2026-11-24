@@ -1,0 +1,14 @@
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+/dist/
+build/
+.pytest_cache/
+.vscode/
+.cursor/
+.env
+.env.*
+!*.env.example

@@ -1,0 +1,211 @@
+\subsection{Nodos y aristas}
+La red tiene cuatro variables binarias y tres dependencias dirigidas. Robo y Terremoto condicionan a Alarma, y Alarma condiciona a LlamadaVecinos.
+\begin{table}[H]
+\centering
+\caption{Variables de la red Alarma de robo.}
+\small
+\begin{tabular}{@{}llp{0.42\textwidth}@{}}
+\toprule
+Variable & Estados & Padres \\
+\midrule
+Robo & Sí, No & --- \\
+Terremoto & Sí, No & --- \\
+Alarma & Sí, No & Robo, Terremoto \\
+LlamadaVecinos & Sí, No & Alarma \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering
+\caption{Aristas del DAG.}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Padre & Hijo \\
+\midrule
+Robo & Alarma \\
+Terremoto & Alarma \\
+Alarma & LlamadaVecinos \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsection{Tablas de probabilidad condicional}
+Cada nodo aporta un factor inicial $\phi_X = P(X \mid \mathrm{Pa}(X))$. Las filas de cada CPT suman 1.
+\begin{table}[H]
+\centering
+\caption{CPT de Robo: $\phi_{\text{Robo}} = P(\text{Robo} \mid \emptyset)$. Cada columna es un estado de Robo.}
+\small
+\begin{tabular}{@{}p{0.56\textwidth}rrr@{}}
+\toprule
+Fila & $\text{Sí}$ & $\text{No}$ & Suma \\
+\midrule
+\raggedright $\emptyset$ & 0.0010 & 0.9990 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering
+\caption{CPT de Terremoto: $\phi_{\text{Terremoto}} = P(\text{Terremoto} \mid \emptyset)$. Cada columna es un estado de Terremoto.}
+\small
+\begin{tabular}{@{}p{0.56\textwidth}rrr@{}}
+\toprule
+Fila & $\text{Sí}$ & $\text{No}$ & Suma \\
+\midrule
+\raggedright $\emptyset$ & 0.0020 & 0.9980 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering
+\caption{CPT de Alarma: $\phi_{\text{Alarma}} = P(\text{Alarma} \mid \text{Robo}, \text{Terremoto})$. Cada columna es un estado de Alarma.}
+\small
+\begin{tabular}{@{}p{0.56\textwidth}rrr@{}}
+\toprule
+Padres & $\text{Sí}$ & $\text{No}$ & Suma \\
+\midrule
+\raggedright $\text{Robo}=\text{Sí}, \text{Terremoto}=\text{Sí}$ & 0.9500 & 0.0500 & 1.0000 \\
+\raggedright $\text{Robo}=\text{Sí}, \text{Terremoto}=\text{No}$ & 0.9400 & 0.0600 & 1.0000 \\
+\raggedright $\text{Robo}=\text{No}, \text{Terremoto}=\text{Sí}$ & 0.2900 & 0.7100 & 1.0000 \\
+\raggedright $\text{Robo}=\text{No}, \text{Terremoto}=\text{No}$ & 0.0010 & 0.9990 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering
+\caption{CPT de LlamadaVecinos: $\phi_{\text{LlamadaVecinos}} = P(\text{LlamadaVecinos} \mid \text{Alarma})$. Cada columna es un estado de LlamadaVecinos.}
+\small
+\begin{tabular}{@{}p{0.56\textwidth}rrr@{}}
+\toprule
+Padres & $\text{Sí}$ & $\text{No}$ & Suma \\
+\midrule
+\raggedright $\text{Alarma}=\text{Sí}$ & 0.9000 & 0.1000 & 1.0000 \\
+\raggedright $\text{Alarma}=\text{No}$ & 0.0500 & 0.9500 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsection{Evidencia reducida}
+La consulta es $P(\text{Robo} \mid \text{LlamadaVecinos} = \text{Sí})$. Se observa $E = \{\text{LlamadaVecinos} = \text{Sí}\}$. La reducción sustituye cada factor por su corte en ese estado y retira la variable observada del alcance.
+Cambia el factor que menciona LlamadaVecinos. Los otros tres factores conservan su tabla.
+\[\phi_{\text{LlamadaVecinos}}(\text{Alarma}) = \phi_{\text{LlamadaVecinos}}\big\vert_{\text{LlamadaVecinos} = \text{Sí}}\]
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{Alarma}=\text{Sí}$ & 0.9000 \\
+\raggedright $\text{Alarma}=\text{No}$ & 0.0500 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsection{Orden de eliminación}
+Las variables ocultas son las dos que no están en la consulta ni en la evidencia. El orden es el min-degree greedy del motor, el mismo que muestra la interfaz:
+\begin{align*}
+& \text{Terremoto} \to \text{Alarma}.
+\end{align*}
+\subsubsection{Paso 1: eliminar Terremoto}
+Entran 2 factores que contienen Terremoto. Su producto es $\psi_{1}$ y la suma sobre Terremoto es $\tau_{1}$.
+\[\psi_{1} = \phi_{\text{Terremoto}} \cdot \phi_{\text{Alarma}}.\]
+El alcance de $\psi_{1}$ es $(\text{Terremoto}, \text{Robo}, \text{Alarma})$, con 8 celdas.
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{Terremoto}=\text{Sí}, \text{Robo}=\text{Sí}, \text{Alarma}=\text{Sí}$ & 0.0019 \\
+\raggedright $\text{Terremoto}=\text{Sí}, \text{Robo}=\text{Sí}, \text{Alarma}=\text{No}$ & 0.0001 \\
+\raggedright $\text{Terremoto}=\text{Sí}, \text{Robo}=\text{No}, \text{Alarma}=\text{Sí}$ & 0.0006 \\
+\raggedright $\text{Terremoto}=\text{Sí}, \text{Robo}=\text{No}, \text{Alarma}=\text{No}$ & 0.0014 \\
+\raggedright $\text{Terremoto}=\text{No}, \text{Robo}=\text{Sí}, \text{Alarma}=\text{Sí}$ & 0.9381 \\
+\raggedright $\text{Terremoto}=\text{No}, \text{Robo}=\text{Sí}, \text{Alarma}=\text{No}$ & 0.0599 \\
+\raggedright $\text{Terremoto}=\text{No}, \text{Robo}=\text{No}, \text{Alarma}=\text{Sí}$ & 0.0010 \\
+\raggedright $\text{Terremoto}=\text{No}, \text{Robo}=\text{No}, \text{Alarma}=\text{No}$ & 0.9970 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\[\tau_{1}(\text{Robo}, \text{Alarma}) = \sum_{\text{Terremoto}} \psi_{1}.\]
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{Robo}=\text{Sí}, \text{Alarma}=\text{Sí}$ & 0.9400 \\
+\raggedright $\text{Robo}=\text{Sí}, \text{Alarma}=\text{No}$ & 0.0600 \\
+\raggedright $\text{Robo}=\text{No}, \text{Alarma}=\text{Sí}$ & 0.0016 \\
+\raggedright $\text{Robo}=\text{No}, \text{Alarma}=\text{No}$ & 0.9984 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsubsection{Paso 2: eliminar Alarma}
+Entran 2 factores que contienen Alarma. Su producto es $\psi_{2}$ y la suma sobre Alarma es $\tau_{2}$.
+\[\psi_{2} = \phi_{\text{LlamadaVecinos}} \cdot \tau_{1}.\]
+El alcance de $\psi_{2}$ es $(\text{Alarma}, \text{Robo})$, con 4 celdas.
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{Alarma}=\text{Sí}, \text{Robo}=\text{Sí}$ & 0.8460 \\
+\raggedright $\text{Alarma}=\text{Sí}, \text{Robo}=\text{No}$ & 0.0014 \\
+\raggedright $\text{Alarma}=\text{No}, \text{Robo}=\text{Sí}$ & 0.0030 \\
+\raggedright $\text{Alarma}=\text{No}, \text{Robo}=\text{No}$ & 0.0499 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\[\tau_{2}(\text{Robo}) = \sum_{\text{Alarma}} \psi_{2}.\]
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{Robo}=\text{Sí}$ & 0.8490 \\
+\raggedright $\text{Robo}=\text{No}$ & 0.0513 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsection{Producto final y normalización}
+Tras eliminar las dos variables ocultas, el producto de los factores restantes está definido solo sobre Robo. Su masa es $P(E)$.
+\[\psi_{Q} = \phi_{\text{Robo}} \cdot \tau_{2}.\]
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{Robo}=\text{Sí}$ & 0.0008 \\
+\raggedright $\text{Robo}=\text{No}$ & 0.0513 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\[P(E) = \sum_{\text{Robo}} \psi_{Q} = 0.052139, \qquad \alpha = \frac{1}{P(E)} = 19.179510.\]
+La distribución normalizada es $\alpha \psi_{Q}$. Redondeada a 4 decimales, como en la interfaz:
+\begin{table}[H]
+\centering
+\caption{Posterior analítico $P(\text{Robo}\mid E)$.}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Estado & Probabilidad \\
+\midrule
+Sí & 0.0163 \\
+No & 0.9837 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{align*}
+P(\text{Robo}=\text{Sí}\mid E) &= 0.0163, \\
+P(\text{Robo}=\text{No}\mid E) &= 0.9837.
+\end{align*}
+\newcommand{\VEInducedWidth}{2}
+\newcommand{\VEMaxScope}{3}
+\newcommand{\VEMaxEntries}{8}
+\newcommand{\VEEvidenceProb}{0.052139}
+\newcommand{\VEAlpha}{19.179510}

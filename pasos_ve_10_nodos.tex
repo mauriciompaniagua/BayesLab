@@ -1,0 +1,571 @@
+\subsection{Nodos y aristas}
+La red tiene diez variables binarias y once dependencias dirigidas. El camino de ruido cuántico va de RuidoTermico a FalloValidacion; el camino de ataque va de ExposicionMitM y AtaqueSideChannel a IntrusionPerimetro. Ambos convergen en CompromisoCifrado y, con DimensionClave, determinan ResilienciaProtocolo.
+\begin{table}[H]
+\centering
+\caption{Variables de la red Ciberseguridad PQC.}
+\small
+\begin{tabular}{@{}llp{0.42\textwidth}@{}}
+\toprule
+Variable & Estados & Padres \\
+\midrule
+DecoherenciaCuantica & Estable, Inestable & RuidoTermico \\
+RuidoTermico & Bajo, Alto & --- \\
+TasaErrorTransito & Baja, Alta & DecoherenciaCuantica, RuidoTermico \\
+ExposicionMitM & Protegido, Vulnerable & --- \\
+AtaqueSideChannel & Ausente, Detectado & --- \\
+FalloValidacion & Exito, Fallo & TasaErrorTransito, DimensionClave \\
+IntrusionPerimetro & Seguro, Comprometido & ExposicionMitM, AtaqueSideChannel \\
+CompromisoCifrado & Seguro, Vulnerado & FalloValidacion, IntrusionPerimetro \\
+DimensionClave & Estandar, PostCuantica & --- \\
+ResilienciaProtocolo & Robusto, Fragil & CompromisoCifrado, DimensionClave \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering
+\caption{Aristas del DAG.}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Padre & Hijo \\
+\midrule
+DecoherenciaCuantica & TasaErrorTransito \\
+RuidoTermico & DecoherenciaCuantica \\
+RuidoTermico & TasaErrorTransito \\
+TasaErrorTransito & FalloValidacion \\
+ExposicionMitM & IntrusionPerimetro \\
+AtaqueSideChannel & IntrusionPerimetro \\
+FalloValidacion & CompromisoCifrado \\
+IntrusionPerimetro & CompromisoCifrado \\
+CompromisoCifrado & ResilienciaProtocolo \\
+DimensionClave & FalloValidacion \\
+DimensionClave & ResilienciaProtocolo \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsection{Tablas de probabilidad condicional}
+Cada nodo aporta un factor inicial $\phi_X = P(X \mid \mathrm{Pa}(X))$. Las filas de cada CPT suman 1.
+\begin{table}[H]
+\centering
+\caption{CPT de DecoherenciaCuantica: $\phi_{\text{DecoherenciaCuantica}} = P(\text{DecoherenciaCuantica} \mid \text{RuidoTermico})$. Cada columna es un estado de DecoherenciaCuantica.}
+\small
+\begin{tabular}{@{}p{0.56\textwidth}rrr@{}}
+\toprule
+Padres & $\text{Estable}$ & $\text{Inestable}$ & Suma \\
+\midrule
+\raggedright $\text{RuidoTermico}=\text{Bajo}$ & 0.8800 & 0.1200 & 1.0000 \\
+\raggedright $\text{RuidoTermico}=\text{Alto}$ & 0.2200 & 0.7800 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering
+\caption{CPT de RuidoTermico: $\phi_{\text{RuidoTermico}} = P(\text{RuidoTermico} \mid \emptyset)$. Cada columna es un estado de RuidoTermico.}
+\small
+\begin{tabular}{@{}p{0.56\textwidth}rrr@{}}
+\toprule
+Fila & $\text{Bajo}$ & $\text{Alto}$ & Suma \\
+\midrule
+\raggedright $\emptyset$ & 0.7200 & 0.2800 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering
+\caption{CPT de TasaErrorTransito: $\phi_{\text{TasaErrorTransito}} = P(\text{TasaErrorTransito} \mid \text{DecoherenciaCuantica}, \text{RuidoTermico})$. Cada columna es un estado de TasaErrorTransito.}
+\small
+\begin{tabular}{@{}p{0.56\textwidth}rrr@{}}
+\toprule
+Padres & $\text{Baja}$ & $\text{Alta}$ & Suma \\
+\midrule
+\raggedright $\text{DecoherenciaCuantica}=\text{Estable}, \text{RuidoTermico}=\text{Bajo}$ & 0.9400 & 0.0600 & 1.0000 \\
+\raggedright $\text{DecoherenciaCuantica}=\text{Estable}, \text{RuidoTermico}=\text{Alto}$ & 0.5800 & 0.4200 & 1.0000 \\
+\raggedright $\text{DecoherenciaCuantica}=\text{Inestable}, \text{RuidoTermico}=\text{Bajo}$ & 0.3600 & 0.6400 & 1.0000 \\
+\raggedright $\text{DecoherenciaCuantica}=\text{Inestable}, \text{RuidoTermico}=\text{Alto}$ & 0.0700 & 0.9300 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering
+\caption{CPT de ExposicionMitM: $\phi_{\text{ExposicionMitM}} = P(\text{ExposicionMitM} \mid \emptyset)$. Cada columna es un estado de ExposicionMitM.}
+\small
+\begin{tabular}{@{}p{0.56\textwidth}rrr@{}}
+\toprule
+Fila & $\text{Protegido}$ & $\text{Vulnerable}$ & Suma \\
+\midrule
+\raggedright $\emptyset$ & 0.7700 & 0.2300 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering
+\caption{CPT de AtaqueSideChannel: $\phi_{\text{AtaqueSideChannel}} = P(\text{AtaqueSideChannel} \mid \emptyset)$. Cada columna es un estado de AtaqueSideChannel.}
+\small
+\begin{tabular}{@{}p{0.56\textwidth}rrr@{}}
+\toprule
+Fila & $\text{Ausente}$ & $\text{Detectado}$ & Suma \\
+\midrule
+\raggedright $\emptyset$ & 0.8200 & 0.1800 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering
+\caption{CPT de FalloValidacion: $\phi_{\text{FalloValidacion}} = P(\text{FalloValidacion} \mid \text{TasaErrorTransito}, \text{DimensionClave})$. Cada columna es un estado de FalloValidacion.}
+\small
+\begin{tabular}{@{}p{0.56\textwidth}rrr@{}}
+\toprule
+Padres & $\text{Exito}$ & $\text{Fallo}$ & Suma \\
+\midrule
+\raggedright $\text{TasaErrorTransito}=\text{Baja}, \text{DimensionClave}=\text{Estandar}$ & 0.9100 & 0.0900 & 1.0000 \\
+\raggedright $\text{TasaErrorTransito}=\text{Baja}, \text{DimensionClave}=\text{PostCuantica}$ & 0.9700 & 0.0300 & 1.0000 \\
+\raggedright $\text{TasaErrorTransito}=\text{Alta}, \text{DimensionClave}=\text{Estandar}$ & 0.2800 & 0.7200 & 1.0000 \\
+\raggedright $\text{TasaErrorTransito}=\text{Alta}, \text{DimensionClave}=\text{PostCuantica}$ & 0.6300 & 0.3700 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering
+\caption{CPT de IntrusionPerimetro: $\phi_{\text{IntrusionPerimetro}} = P(\text{IntrusionPerimetro} \mid \text{ExposicionMitM}, \text{AtaqueSideChannel})$. Cada columna es un estado de IntrusionPerimetro.}
+\small
+\begin{tabular}{@{}p{0.56\textwidth}rrr@{}}
+\toprule
+Padres & $\text{Seguro}$ & $\text{Comprometido}$ & Suma \\
+\midrule
+\raggedright $\text{ExposicionMitM}=\text{Protegido}, \text{AtaqueSideChannel}=\text{Ausente}$ & 0.9800 & 0.0200 & 1.0000 \\
+\raggedright $\text{ExposicionMitM}=\text{Protegido}, \text{AtaqueSideChannel}=\text{Detectado}$ & 0.7400 & 0.2600 & 1.0000 \\
+\raggedright $\text{ExposicionMitM}=\text{Vulnerable}, \text{AtaqueSideChannel}=\text{Ausente}$ & 0.4100 & 0.5900 & 1.0000 \\
+\raggedright $\text{ExposicionMitM}=\text{Vulnerable}, \text{AtaqueSideChannel}=\text{Detectado}$ & 0.0600 & 0.9400 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering
+\caption{CPT de CompromisoCifrado: $\phi_{\text{CompromisoCifrado}} = P(\text{CompromisoCifrado} \mid \text{FalloValidacion}, \text{IntrusionPerimetro})$. Cada columna es un estado de CompromisoCifrado.}
+\small
+\begin{tabular}{@{}p{0.56\textwidth}rrr@{}}
+\toprule
+Padres & $\text{Seguro}$ & $\text{Vulnerado}$ & Suma \\
+\midrule
+\raggedright $\text{FalloValidacion}=\text{Exito}, \text{IntrusionPerimetro}=\text{Seguro}$ & 0.9900 & 0.0100 & 1.0000 \\
+\raggedright $\text{FalloValidacion}=\text{Exito}, \text{IntrusionPerimetro}=\text{Comprometido}$ & 0.4600 & 0.5400 & 1.0000 \\
+\raggedright $\text{FalloValidacion}=\text{Fallo}, \text{IntrusionPerimetro}=\text{Seguro}$ & 0.5200 & 0.4800 & 1.0000 \\
+\raggedright $\text{FalloValidacion}=\text{Fallo}, \text{IntrusionPerimetro}=\text{Comprometido}$ & 0.0400 & 0.9600 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering
+\caption{CPT de DimensionClave: $\phi_{\text{DimensionClave}} = P(\text{DimensionClave} \mid \emptyset)$. Cada columna es un estado de DimensionClave.}
+\small
+\begin{tabular}{@{}p{0.56\textwidth}rrr@{}}
+\toprule
+Fila & $\text{Estandar}$ & $\text{PostCuantica}$ & Suma \\
+\midrule
+\raggedright $\emptyset$ & 0.3500 & 0.6500 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering
+\caption{CPT de ResilienciaProtocolo: $\phi_{\text{ResilienciaProtocolo}} = P(\text{ResilienciaProtocolo} \mid \text{CompromisoCifrado}, \text{DimensionClave})$. Cada columna es un estado de ResilienciaProtocolo.}
+\small
+\begin{tabular}{@{}p{0.56\textwidth}rrr@{}}
+\toprule
+Padres & $\text{Robusto}$ & $\text{Fragil}$ & Suma \\
+\midrule
+\raggedright $\text{CompromisoCifrado}=\text{Seguro}, \text{DimensionClave}=\text{Estandar}$ & 0.7100 & 0.2900 & 1.0000 \\
+\raggedright $\text{CompromisoCifrado}=\text{Seguro}, \text{DimensionClave}=\text{PostCuantica}$ & 0.9500 & 0.0500 & 1.0000 \\
+\raggedright $\text{CompromisoCifrado}=\text{Vulnerado}, \text{DimensionClave}=\text{Estandar}$ & 0.1100 & 0.8900 & 1.0000 \\
+\raggedright $\text{CompromisoCifrado}=\text{Vulnerado}, \text{DimensionClave}=\text{PostCuantica}$ & 0.4300 & 0.5700 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsection{Evidencia reducida}
+Se observa $E = \{\text{RuidoTermico} = \text{Alto}\}$. La reducción sustituye cada factor por su corte en ese estado y retira la variable observada del alcance. $\phi_{\text{RuidoTermico}}$ queda en la constante $P(\text{RuidoTermico}=\text{Alto})$.
+Cambian los tres factores que mencionan RuidoTermico. Los otros siete factores conservan su tabla.
+\[\phi_{\text{DecoherenciaCuantica}}(\text{DecoherenciaCuantica}) = \phi_{\text{DecoherenciaCuantica}}\big\vert_{\text{RuidoTermico}=\text{Alto}}\]
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{DecoherenciaCuantica}=\text{Estable}$ & 0.2200 \\
+\raggedright $\text{DecoherenciaCuantica}=\text{Inestable}$ & 0.7800 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\[\phi_{\text{RuidoTermico}}(\emptyset) = \phi_{\text{RuidoTermico}}\big\vert_{\text{RuidoTermico}=\text{Alto}}\]
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\emptyset$ & 0.2800 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\[\phi_{\text{TasaErrorTransito}}(\text{DecoherenciaCuantica}, \text{TasaErrorTransito}) = \phi_{\text{TasaErrorTransito}}\big\vert_{\text{RuidoTermico}=\text{Alto}}\]
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{DecoherenciaCuantica}=\text{Estable}, \text{TasaErrorTransito}=\text{Baja}$ & 0.5800 \\
+\raggedright $\text{DecoherenciaCuantica}=\text{Estable}, \text{TasaErrorTransito}=\text{Alta}$ & 0.4200 \\
+\raggedright $\text{DecoherenciaCuantica}=\text{Inestable}, \text{TasaErrorTransito}=\text{Baja}$ & 0.0700 \\
+\raggedright $\text{DecoherenciaCuantica}=\text{Inestable}, \text{TasaErrorTransito}=\text{Alta}$ & 0.9300 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsection{Orden de eliminación}
+Las variables ocultas son las ocho que no están en la consulta ni en la evidencia. El orden es el min-degree greedy del motor, el mismo que muestra la interfaz:
+\begin{align*}
+& \text{AtaqueSideChannel} \to \text{ExposicionMitM} \to \text{DecoherenciaCuantica} \to \text{IntrusionPerimetro} \\
+& \to \text{CompromisoCifrado} \to \text{FalloValidacion} \to \text{DimensionClave} \to \text{TasaErrorTransito}.
+\end{align*}
+\subsubsection{Paso 1: eliminar AtaqueSideChannel}
+Entran 2 factores que contienen AtaqueSideChannel. Su producto es $\psi_{1}$ y la suma sobre AtaqueSideChannel es $\tau_{1}$.
+\[\psi_{1} = \phi_{\text{AtaqueSideChannel}} \cdot \phi_{\text{IntrusionPerimetro}}.\]
+El alcance de $\psi_{1}$ es $(\text{AtaqueSideChannel}, \text{ExposicionMitM}, \text{IntrusionPerimetro})$, con 8 celdas.
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{AtaqueSideChannel}=\text{Ausente}, \text{ExposicionMitM}=\text{Protegido}, \text{IntrusionPerimetro}=\text{Seguro}$ & 0.8036 \\
+\raggedright $\text{AtaqueSideChannel}=\text{Ausente}, \text{ExposicionMitM}=\text{Protegido}, \text{IntrusionPerimetro}=\text{Comprometido}$ & 0.0164 \\
+\raggedright $\text{AtaqueSideChannel}=\text{Ausente}, \text{ExposicionMitM}=\text{Vulnerable}, \text{IntrusionPerimetro}=\text{Seguro}$ & 0.3362 \\
+\raggedright $\text{AtaqueSideChannel}=\text{Ausente}, \text{ExposicionMitM}=\text{Vulnerable}, \text{IntrusionPerimetro}=\text{Comprometido}$ & 0.4838 \\
+\raggedright $\text{AtaqueSideChannel}=\text{Detectado}, \text{ExposicionMitM}=\text{Protegido}, \text{IntrusionPerimetro}=\text{Seguro}$ & 0.1332 \\
+\raggedright $\text{AtaqueSideChannel}=\text{Detectado}, \text{ExposicionMitM}=\text{Protegido}, \text{IntrusionPerimetro}=\text{Comprometido}$ & 0.0468 \\
+\raggedright $\text{AtaqueSideChannel}=\text{Detectado}, \text{ExposicionMitM}=\text{Vulnerable}, \text{IntrusionPerimetro}=\text{Seguro}$ & 0.0108 \\
+\raggedright $\text{AtaqueSideChannel}=\text{Detectado}, \text{ExposicionMitM}=\text{Vulnerable}, \text{IntrusionPerimetro}=\text{Comprometido}$ & 0.1692 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\[\tau_{1}(\text{ExposicionMitM}, \text{IntrusionPerimetro}) = \sum_{\text{AtaqueSideChannel}} \psi_{1}.\]
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{ExposicionMitM}=\text{Protegido}, \text{IntrusionPerimetro}=\text{Seguro}$ & 0.9368 \\
+\raggedright $\text{ExposicionMitM}=\text{Protegido}, \text{IntrusionPerimetro}=\text{Comprometido}$ & 0.0632 \\
+\raggedright $\text{ExposicionMitM}=\text{Vulnerable}, \text{IntrusionPerimetro}=\text{Seguro}$ & 0.3470 \\
+\raggedright $\text{ExposicionMitM}=\text{Vulnerable}, \text{IntrusionPerimetro}=\text{Comprometido}$ & 0.6530 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsubsection{Paso 2: eliminar ExposicionMitM}
+Entran 2 factores que contienen ExposicionMitM. Su producto es $\psi_{2}$ y la suma sobre ExposicionMitM es $\tau_{2}$.
+\[\psi_{2} = \phi_{\text{ExposicionMitM}} \cdot \tau_{1}.\]
+El alcance de $\psi_{2}$ es $(\text{ExposicionMitM}, \text{IntrusionPerimetro})$, con 4 celdas.
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{ExposicionMitM}=\text{Protegido}, \text{IntrusionPerimetro}=\text{Seguro}$ & 0.7213 \\
+\raggedright $\text{ExposicionMitM}=\text{Protegido}, \text{IntrusionPerimetro}=\text{Comprometido}$ & 0.0487 \\
+\raggedright $\text{ExposicionMitM}=\text{Vulnerable}, \text{IntrusionPerimetro}=\text{Seguro}$ & 0.0798 \\
+\raggedright $\text{ExposicionMitM}=\text{Vulnerable}, \text{IntrusionPerimetro}=\text{Comprometido}$ & 0.1502 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\[\tau_{2}(\text{IntrusionPerimetro}) = \sum_{\text{ExposicionMitM}} \psi_{2}.\]
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{IntrusionPerimetro}=\text{Seguro}$ & 0.8011 \\
+\raggedright $\text{IntrusionPerimetro}=\text{Comprometido}$ & 0.1989 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsubsection{Paso 3: eliminar DecoherenciaCuantica}
+Entran 2 factores que contienen DecoherenciaCuantica. Su producto es $\psi_{3}$ y la suma sobre DecoherenciaCuantica es $\tau_{3}$.
+\[\psi_{3} = \phi_{\text{DecoherenciaCuantica}} \cdot \phi_{\text{TasaErrorTransito}}.\]
+El alcance de $\psi_{3}$ es $(\text{DecoherenciaCuantica}, \text{TasaErrorTransito})$, con 4 celdas.
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{DecoherenciaCuantica}=\text{Estable}, \text{TasaErrorTransito}=\text{Baja}$ & 0.1276 \\
+\raggedright $\text{DecoherenciaCuantica}=\text{Estable}, \text{TasaErrorTransito}=\text{Alta}$ & 0.0924 \\
+\raggedright $\text{DecoherenciaCuantica}=\text{Inestable}, \text{TasaErrorTransito}=\text{Baja}$ & 0.0546 \\
+\raggedright $\text{DecoherenciaCuantica}=\text{Inestable}, \text{TasaErrorTransito}=\text{Alta}$ & 0.7254 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\[\tau_{3}(\text{TasaErrorTransito}) = \sum_{\text{DecoherenciaCuantica}} \psi_{3}.\]
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{TasaErrorTransito}=\text{Baja}$ & 0.1822 \\
+\raggedright $\text{TasaErrorTransito}=\text{Alta}$ & 0.8178 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsubsection{Paso 4: eliminar IntrusionPerimetro}
+Entran 2 factores que contienen IntrusionPerimetro. Su producto es $\psi_{4}$ y la suma sobre IntrusionPerimetro es $\tau_{4}$.
+\[\psi_{4} = \phi_{\text{CompromisoCifrado}} \cdot \tau_{2}.\]
+El alcance de $\psi_{4}$ es $(\text{FalloValidacion}, \text{IntrusionPerimetro}, \text{CompromisoCifrado})$, con 8 celdas.
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{FalloValidacion}=\text{Exito}, \text{IntrusionPerimetro}=\text{Seguro}, \text{CompromisoCifrado}=\text{Seguro}$ & 0.7931 \\
+\raggedright $\text{FalloValidacion}=\text{Exito}, \text{IntrusionPerimetro}=\text{Seguro}, \text{CompromisoCifrado}=\text{Vulnerado}$ & 0.0080 \\
+\raggedright $\text{FalloValidacion}=\text{Exito}, \text{IntrusionPerimetro}=\text{Comprometido}, \text{CompromisoCifrado}=\text{Seguro}$ & 0.0915 \\
+\raggedright $\text{FalloValidacion}=\text{Exito}, \text{IntrusionPerimetro}=\text{Comprometido}, \text{CompromisoCifrado}=\text{Vulnerado}$ & 0.1074 \\
+\raggedright $\text{FalloValidacion}=\text{Fallo}, \text{IntrusionPerimetro}=\text{Seguro}, \text{CompromisoCifrado}=\text{Seguro}$ & 0.4166 \\
+\raggedright $\text{FalloValidacion}=\text{Fallo}, \text{IntrusionPerimetro}=\text{Seguro}, \text{CompromisoCifrado}=\text{Vulnerado}$ & 0.3846 \\
+\raggedright $\text{FalloValidacion}=\text{Fallo}, \text{IntrusionPerimetro}=\text{Comprometido}, \text{CompromisoCifrado}=\text{Seguro}$ & 0.0080 \\
+\raggedright $\text{FalloValidacion}=\text{Fallo}, \text{IntrusionPerimetro}=\text{Comprometido}, \text{CompromisoCifrado}=\text{Vulnerado}$ & 0.1909 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\[\tau_{4}(\text{FalloValidacion}, \text{CompromisoCifrado}) = \sum_{\text{IntrusionPerimetro}} \psi_{4}.\]
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{FalloValidacion}=\text{Exito}, \text{CompromisoCifrado}=\text{Seguro}$ & 0.8846 \\
+\raggedright $\text{FalloValidacion}=\text{Exito}, \text{CompromisoCifrado}=\text{Vulnerado}$ & 0.1154 \\
+\raggedright $\text{FalloValidacion}=\text{Fallo}, \text{CompromisoCifrado}=\text{Seguro}$ & 0.4246 \\
+\raggedright $\text{FalloValidacion}=\text{Fallo}, \text{CompromisoCifrado}=\text{Vulnerado}$ & 0.5754 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsubsection{Paso 5: eliminar CompromisoCifrado}
+Entran 2 factores que contienen CompromisoCifrado. Su producto es $\psi_{5}$ y la suma sobre CompromisoCifrado es $\tau_{5}$.
+\[\psi_{5} = \phi_{\text{ResilienciaProtocolo}} \cdot \tau_{4}.\]
+El alcance de $\psi_{5}$ es $(\text{CompromisoCifrado}, \text{DimensionClave}, \text{ResilienciaProtocolo}, \text{FalloValidacion})$, con 16 celdas.
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{CompromisoCifrado}=\text{Seguro}, \text{DimensionClave}=\text{Estandar}, \text{ResilienciaProtocolo}=\text{Robusto}, \text{FalloValidacion}=\text{Exito}$ & 0.6281 \\
+\raggedright $\text{CompromisoCifrado}=\text{Seguro}, \text{DimensionClave}=\text{Estandar}, \text{ResilienciaProtocolo}=\text{Robusto}, \text{FalloValidacion}=\text{Fallo}$ & 0.3014 \\
+\raggedright $\text{CompromisoCifrado}=\text{Seguro}, \text{DimensionClave}=\text{Estandar}, \text{ResilienciaProtocolo}=\text{Fragil}, \text{FalloValidacion}=\text{Exito}$ & 0.2565 \\
+\raggedright $\text{CompromisoCifrado}=\text{Seguro}, \text{DimensionClave}=\text{Estandar}, \text{ResilienciaProtocolo}=\text{Fragil}, \text{FalloValidacion}=\text{Fallo}$ & 0.1231 \\
+\raggedright $\text{CompromisoCifrado}=\text{Seguro}, \text{DimensionClave}=\text{PostCuantica}, \text{ResilienciaProtocolo}=\text{Robusto}, \text{FalloValidacion}=\text{Exito}$ & 0.8404 \\
+\raggedright $\text{CompromisoCifrado}=\text{Seguro}, \text{DimensionClave}=\text{PostCuantica}, \text{ResilienciaProtocolo}=\text{Robusto}, \text{FalloValidacion}=\text{Fallo}$ & 0.4033 \\
+\raggedright $\text{CompromisoCifrado}=\text{Seguro}, \text{DimensionClave}=\text{PostCuantica}, \text{ResilienciaProtocolo}=\text{Fragil}, \text{FalloValidacion}=\text{Exito}$ & 0.0442 \\
+\raggedright $\text{CompromisoCifrado}=\text{Seguro}, \text{DimensionClave}=\text{PostCuantica}, \text{ResilienciaProtocolo}=\text{Fragil}, \text{FalloValidacion}=\text{Fallo}$ & 0.0212 \\
+\raggedright $\text{CompromisoCifrado}=\text{Vulnerado}, \text{DimensionClave}=\text{Estandar}, \text{ResilienciaProtocolo}=\text{Robusto}, \text{FalloValidacion}=\text{Exito}$ & 0.0127 \\
+\raggedright $\text{CompromisoCifrado}=\text{Vulnerado}, \text{DimensionClave}=\text{Estandar}, \text{ResilienciaProtocolo}=\text{Robusto}, \text{FalloValidacion}=\text{Fallo}$ & 0.0633 \\
+\raggedright $\text{CompromisoCifrado}=\text{Vulnerado}, \text{DimensionClave}=\text{Estandar}, \text{ResilienciaProtocolo}=\text{Fragil}, \text{FalloValidacion}=\text{Exito}$ & 0.1027 \\
+\raggedright $\text{CompromisoCifrado}=\text{Vulnerado}, \text{DimensionClave}=\text{Estandar}, \text{ResilienciaProtocolo}=\text{Fragil}, \text{FalloValidacion}=\text{Fallo}$ & 0.5122 \\
+\raggedright $\text{CompromisoCifrado}=\text{Vulnerado}, \text{DimensionClave}=\text{PostCuantica}, \text{ResilienciaProtocolo}=\text{Robusto}, \text{FalloValidacion}=\text{Exito}$ & 0.0496 \\
+\raggedright $\text{CompromisoCifrado}=\text{Vulnerado}, \text{DimensionClave}=\text{PostCuantica}, \text{ResilienciaProtocolo}=\text{Robusto}, \text{FalloValidacion}=\text{Fallo}$ & 0.2474 \\
+\raggedright $\text{CompromisoCifrado}=\text{Vulnerado}, \text{DimensionClave}=\text{PostCuantica}, \text{ResilienciaProtocolo}=\text{Fragil}, \text{FalloValidacion}=\text{Exito}$ & 0.0658 \\
+\raggedright $\text{CompromisoCifrado}=\text{Vulnerado}, \text{DimensionClave}=\text{PostCuantica}, \text{ResilienciaProtocolo}=\text{Fragil}, \text{FalloValidacion}=\text{Fallo}$ & 0.3280 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\[\tau_{5}(\text{DimensionClave}, \text{ResilienciaProtocolo}, \text{FalloValidacion}) = \sum_{\text{CompromisoCifrado}} \psi_{5}.\]
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{DimensionClave}=\text{Estandar}, \text{ResilienciaProtocolo}=\text{Robusto}, \text{FalloValidacion}=\text{Exito}$ & 0.6408 \\
+\raggedright $\text{DimensionClave}=\text{Estandar}, \text{ResilienciaProtocolo}=\text{Robusto}, \text{FalloValidacion}=\text{Fallo}$ & 0.3647 \\
+\raggedright $\text{DimensionClave}=\text{Estandar}, \text{ResilienciaProtocolo}=\text{Fragil}, \text{FalloValidacion}=\text{Exito}$ & 0.3592 \\
+\raggedright $\text{DimensionClave}=\text{Estandar}, \text{ResilienciaProtocolo}=\text{Fragil}, \text{FalloValidacion}=\text{Fallo}$ & 0.6353 \\
+\raggedright $\text{DimensionClave}=\text{PostCuantica}, \text{ResilienciaProtocolo}=\text{Robusto}, \text{FalloValidacion}=\text{Exito}$ & 0.8900 \\
+\raggedright $\text{DimensionClave}=\text{PostCuantica}, \text{ResilienciaProtocolo}=\text{Robusto}, \text{FalloValidacion}=\text{Fallo}$ & 0.6508 \\
+\raggedright $\text{DimensionClave}=\text{PostCuantica}, \text{ResilienciaProtocolo}=\text{Fragil}, \text{FalloValidacion}=\text{Exito}$ & 0.1100 \\
+\raggedright $\text{DimensionClave}=\text{PostCuantica}, \text{ResilienciaProtocolo}=\text{Fragil}, \text{FalloValidacion}=\text{Fallo}$ & 0.3492 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsubsection{Paso 6: eliminar FalloValidacion}
+Entran 2 factores que contienen FalloValidacion. Su producto es $\psi_{6}$ y la suma sobre FalloValidacion es $\tau_{6}$.
+\[\psi_{6} = \phi_{\text{FalloValidacion}} \cdot \tau_{5}.\]
+El alcance de $\psi_{6}$ es $(\text{TasaErrorTransito}, \text{DimensionClave}, \text{FalloValidacion}, \text{ResilienciaProtocolo})$, con 16 celdas.
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{TasaErrorTransito}=\text{Baja}, \text{DimensionClave}=\text{Estandar}, \text{FalloValidacion}=\text{Exito}, \text{ResilienciaProtocolo}=\text{Robusto}$ & 0.5831 \\
+\raggedright $\text{TasaErrorTransito}=\text{Baja}, \text{DimensionClave}=\text{Estandar}, \text{FalloValidacion}=\text{Exito}, \text{ResilienciaProtocolo}=\text{Fragil}$ & 0.3269 \\
+\raggedright $\text{TasaErrorTransito}=\text{Baja}, \text{DimensionClave}=\text{Estandar}, \text{FalloValidacion}=\text{Fallo}, \text{ResilienciaProtocolo}=\text{Robusto}$ & 0.0328 \\
+\raggedright $\text{TasaErrorTransito}=\text{Baja}, \text{DimensionClave}=\text{Estandar}, \text{FalloValidacion}=\text{Fallo}, \text{ResilienciaProtocolo}=\text{Fragil}$ & 0.0572 \\
+\raggedright $\text{TasaErrorTransito}=\text{Baja}, \text{DimensionClave}=\text{PostCuantica}, \text{FalloValidacion}=\text{Exito}, \text{ResilienciaProtocolo}=\text{Robusto}$ & 0.8633 \\
+\raggedright $\text{TasaErrorTransito}=\text{Baja}, \text{DimensionClave}=\text{PostCuantica}, \text{FalloValidacion}=\text{Exito}, \text{ResilienciaProtocolo}=\text{Fragil}$ & 0.1067 \\
+\raggedright $\text{TasaErrorTransito}=\text{Baja}, \text{DimensionClave}=\text{PostCuantica}, \text{FalloValidacion}=\text{Fallo}, \text{ResilienciaProtocolo}=\text{Robusto}$ & 0.0195 \\
+\raggedright $\text{TasaErrorTransito}=\text{Baja}, \text{DimensionClave}=\text{PostCuantica}, \text{FalloValidacion}=\text{Fallo}, \text{ResilienciaProtocolo}=\text{Fragil}$ & 0.0105 \\
+\raggedright $\text{TasaErrorTransito}=\text{Alta}, \text{DimensionClave}=\text{Estandar}, \text{FalloValidacion}=\text{Exito}, \text{ResilienciaProtocolo}=\text{Robusto}$ & 0.1794 \\
+\raggedright $\text{TasaErrorTransito}=\text{Alta}, \text{DimensionClave}=\text{Estandar}, \text{FalloValidacion}=\text{Exito}, \text{ResilienciaProtocolo}=\text{Fragil}$ & 0.1006 \\
+\raggedright $\text{TasaErrorTransito}=\text{Alta}, \text{DimensionClave}=\text{Estandar}, \text{FalloValidacion}=\text{Fallo}, \text{ResilienciaProtocolo}=\text{Robusto}$ & 0.2626 \\
+\raggedright $\text{TasaErrorTransito}=\text{Alta}, \text{DimensionClave}=\text{Estandar}, \text{FalloValidacion}=\text{Fallo}, \text{ResilienciaProtocolo}=\text{Fragil}$ & 0.4574 \\
+\raggedright $\text{TasaErrorTransito}=\text{Alta}, \text{DimensionClave}=\text{PostCuantica}, \text{FalloValidacion}=\text{Exito}, \text{ResilienciaProtocolo}=\text{Robusto}$ & 0.5607 \\
+\raggedright $\text{TasaErrorTransito}=\text{Alta}, \text{DimensionClave}=\text{PostCuantica}, \text{FalloValidacion}=\text{Exito}, \text{ResilienciaProtocolo}=\text{Fragil}$ & 0.0693 \\
+\raggedright $\text{TasaErrorTransito}=\text{Alta}, \text{DimensionClave}=\text{PostCuantica}, \text{FalloValidacion}=\text{Fallo}, \text{ResilienciaProtocolo}=\text{Robusto}$ & 0.2408 \\
+\raggedright $\text{TasaErrorTransito}=\text{Alta}, \text{DimensionClave}=\text{PostCuantica}, \text{FalloValidacion}=\text{Fallo}, \text{ResilienciaProtocolo}=\text{Fragil}$ & 0.1292 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\[\tau_{6}(\text{TasaErrorTransito}, \text{DimensionClave}, \text{ResilienciaProtocolo}) = \sum_{\text{FalloValidacion}} \psi_{6}.\]
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{TasaErrorTransito}=\text{Baja}, \text{DimensionClave}=\text{Estandar}, \text{ResilienciaProtocolo}=\text{Robusto}$ & 0.6159 \\
+\raggedright $\text{TasaErrorTransito}=\text{Baja}, \text{DimensionClave}=\text{Estandar}, \text{ResilienciaProtocolo}=\text{Fragil}$ & 0.3841 \\
+\raggedright $\text{TasaErrorTransito}=\text{Baja}, \text{DimensionClave}=\text{PostCuantica}, \text{ResilienciaProtocolo}=\text{Robusto}$ & 0.8828 \\
+\raggedright $\text{TasaErrorTransito}=\text{Baja}, \text{DimensionClave}=\text{PostCuantica}, \text{ResilienciaProtocolo}=\text{Fragil}$ & 0.1172 \\
+\raggedright $\text{TasaErrorTransito}=\text{Alta}, \text{DimensionClave}=\text{Estandar}, \text{ResilienciaProtocolo}=\text{Robusto}$ & 0.4420 \\
+\raggedright $\text{TasaErrorTransito}=\text{Alta}, \text{DimensionClave}=\text{Estandar}, \text{ResilienciaProtocolo}=\text{Fragil}$ & 0.5580 \\
+\raggedright $\text{TasaErrorTransito}=\text{Alta}, \text{DimensionClave}=\text{PostCuantica}, \text{ResilienciaProtocolo}=\text{Robusto}$ & 0.8015 \\
+\raggedright $\text{TasaErrorTransito}=\text{Alta}, \text{DimensionClave}=\text{PostCuantica}, \text{ResilienciaProtocolo}=\text{Fragil}$ & 0.1985 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsubsection{Paso 7: eliminar DimensionClave}
+Entran 2 factores que contienen DimensionClave. Su producto es $\psi_{7}$ y la suma sobre DimensionClave es $\tau_{7}$.
+\[\psi_{7} = \phi_{\text{DimensionClave}} \cdot \tau_{6}.\]
+El alcance de $\psi_{7}$ es $(\text{DimensionClave}, \text{TasaErrorTransito}, \text{ResilienciaProtocolo})$, con 8 celdas.
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{DimensionClave}=\text{Estandar}, \text{TasaErrorTransito}=\text{Baja}, \text{ResilienciaProtocolo}=\text{Robusto}$ & 0.2156 \\
+\raggedright $\text{DimensionClave}=\text{Estandar}, \text{TasaErrorTransito}=\text{Baja}, \text{ResilienciaProtocolo}=\text{Fragil}$ & 0.1344 \\
+\raggedright $\text{DimensionClave}=\text{Estandar}, \text{TasaErrorTransito}=\text{Alta}, \text{ResilienciaProtocolo}=\text{Robusto}$ & 0.1547 \\
+\raggedright $\text{DimensionClave}=\text{Estandar}, \text{TasaErrorTransito}=\text{Alta}, \text{ResilienciaProtocolo}=\text{Fragil}$ & 0.1953 \\
+\raggedright $\text{DimensionClave}=\text{PostCuantica}, \text{TasaErrorTransito}=\text{Baja}, \text{ResilienciaProtocolo}=\text{Robusto}$ & 0.5738 \\
+\raggedright $\text{DimensionClave}=\text{PostCuantica}, \text{TasaErrorTransito}=\text{Baja}, \text{ResilienciaProtocolo}=\text{Fragil}$ & 0.0762 \\
+\raggedright $\text{DimensionClave}=\text{PostCuantica}, \text{TasaErrorTransito}=\text{Alta}, \text{ResilienciaProtocolo}=\text{Robusto}$ & 0.5210 \\
+\raggedright $\text{DimensionClave}=\text{PostCuantica}, \text{TasaErrorTransito}=\text{Alta}, \text{ResilienciaProtocolo}=\text{Fragil}$ & 0.1290 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\[\tau_{7}(\text{TasaErrorTransito}, \text{ResilienciaProtocolo}) = \sum_{\text{DimensionClave}} \psi_{7}.\]
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{TasaErrorTransito}=\text{Baja}, \text{ResilienciaProtocolo}=\text{Robusto}$ & 0.7894 \\
+\raggedright $\text{TasaErrorTransito}=\text{Baja}, \text{ResilienciaProtocolo}=\text{Fragil}$ & 0.2106 \\
+\raggedright $\text{TasaErrorTransito}=\text{Alta}, \text{ResilienciaProtocolo}=\text{Robusto}$ & 0.6757 \\
+\raggedright $\text{TasaErrorTransito}=\text{Alta}, \text{ResilienciaProtocolo}=\text{Fragil}$ & 0.3243 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsubsection{Paso 8: eliminar TasaErrorTransito}
+Entran 2 factores que contienen TasaErrorTransito. Su producto es $\psi_{8}$ y la suma sobre TasaErrorTransito es $\tau_{8}$.
+\[\psi_{8} = \tau_{3} \cdot \tau_{7}.\]
+El alcance de $\psi_{8}$ es $(\text{TasaErrorTransito}, \text{ResilienciaProtocolo})$, con 4 celdas.
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{TasaErrorTransito}=\text{Baja}, \text{ResilienciaProtocolo}=\text{Robusto}$ & 0.1438 \\
+\raggedright $\text{TasaErrorTransito}=\text{Baja}, \text{ResilienciaProtocolo}=\text{Fragil}$ & 0.0384 \\
+\raggedright $\text{TasaErrorTransito}=\text{Alta}, \text{ResilienciaProtocolo}=\text{Robusto}$ & 0.5526 \\
+\raggedright $\text{TasaErrorTransito}=\text{Alta}, \text{ResilienciaProtocolo}=\text{Fragil}$ & 0.2652 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\[\tau_{8}(\text{ResilienciaProtocolo}) = \sum_{\text{TasaErrorTransito}} \psi_{8}.\]
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{ResilienciaProtocolo}=\text{Robusto}$ & 0.6964 \\
+\raggedright $\text{ResilienciaProtocolo}=\text{Fragil}$ & 0.3036 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsection{Producto final y normalización}
+Tras eliminar las ocho variables ocultas, el producto de los factores restantes está definido solo sobre ResilienciaProtocolo. Su masa es $P(E)$.
+\[\psi_{Q} = \phi_{\text{RuidoTermico}} \cdot \tau_{8}.\]
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{ResilienciaProtocolo}=\text{Robusto}$ & 0.1950 \\
+\raggedright $\text{ResilienciaProtocolo}=\text{Fragil}$ & 0.0850 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\[P(E) = \sum_{\text{ResilienciaProtocolo}} \psi_{Q} = 0.280000, \qquad \alpha = \frac{1}{P(E)} = 3.571429.\]
+La distribución normalizada es $\alpha \psi_{Q}$. Redondeada a 4 decimales, como en la interfaz:
+\begin{table}[H]
+\centering
+\caption{Posterior analítico $P(\text{ResilienciaProtocolo}\mid E)$.}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Estado & Probabilidad \\
+\midrule
+Robusto & 0.6964 \\
+Fragil & 0.3036 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{align*}
+P(\text{ResilienciaProtocolo}=\text{Robusto}\mid E) &= 0.6964, \\
+P(\text{ResilienciaProtocolo}=\text{Fragil}\mid E) &= 0.3036.
+\end{align*}
+\newcommand{\VEInducedWidth}{3}
+\newcommand{\VEMaxScope}{4}
+\newcommand{\VEMaxEntries}{16}
+\newcommand{\VEEvidenceProb}{0.280000}
+\newcommand{\VEAlpha}{3.571429}

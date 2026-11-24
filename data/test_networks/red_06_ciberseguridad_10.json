@@ -1,0 +1,369 @@
+{
+  "nodes": [
+    {
+      "name": "DecoherenciaCuantica",
+      "states": [
+        "Estable",
+        "Inestable"
+      ],
+      "position": {
+        "x": 40.0,
+        "y": 190.0
+      }
+    },
+    {
+      "name": "RuidoTermico",
+      "states": [
+        "Bajo",
+        "Alto"
+      ],
+      "position": {
+        "x": 40.0,
+        "y": 16.0
+      }
+    },
+    {
+      "name": "TasaErrorTransito",
+      "states": [
+        "Baja",
+        "Alta"
+      ],
+      "position": {
+        "x": 160.0,
+        "y": 364.0
+      }
+    },
+    {
+      "name": "ExposicionMitM",
+      "states": [
+        "Protegido",
+        "Vulnerable"
+      ],
+      "position": {
+        "x": 760.0,
+        "y": 16.0
+      }
+    },
+    {
+      "name": "AtaqueSideChannel",
+      "states": [
+        "Ausente",
+        "Detectado"
+      ],
+      "position": {
+        "x": 520.0,
+        "y": 16.0
+      }
+    },
+    {
+      "name": "FalloValidacion",
+      "states": [
+        "Exito",
+        "Fallo"
+      ],
+      "position": {
+        "x": 280.0,
+        "y": 538.0
+      }
+    },
+    {
+      "name": "IntrusionPerimetro",
+      "states": [
+        "Seguro",
+        "Comprometido"
+      ],
+      "position": {
+        "x": 640.0,
+        "y": 190.0
+      }
+    },
+    {
+      "name": "CompromisoCifrado",
+      "states": [
+        "Seguro",
+        "Vulnerado"
+      ],
+      "position": {
+        "x": 460.0,
+        "y": 712.0
+      }
+    },
+    {
+      "name": "DimensionClave",
+      "states": [
+        "Estandar",
+        "PostCuantica"
+      ],
+      "position": {
+        "x": 280.0,
+        "y": 16.0
+      }
+    },
+    {
+      "name": "ResilienciaProtocolo",
+      "states": [
+        "Robusto",
+        "Fragil"
+      ],
+      "position": {
+        "x": 280.0,
+        "y": 886.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "parent": "DecoherenciaCuantica",
+      "child": "TasaErrorTransito"
+    },
+    {
+      "parent": "RuidoTermico",
+      "child": "DecoherenciaCuantica"
+    },
+    {
+      "parent": "RuidoTermico",
+      "child": "TasaErrorTransito"
+    },
+    {
+      "parent": "TasaErrorTransito",
+      "child": "FalloValidacion"
+    },
+    {
+      "parent": "ExposicionMitM",
+      "child": "IntrusionPerimetro"
+    },
+    {
+      "parent": "AtaqueSideChannel",
+      "child": "IntrusionPerimetro"
+    },
+    {
+      "parent": "FalloValidacion",
+      "child": "CompromisoCifrado"
+    },
+    {
+      "parent": "IntrusionPerimetro",
+      "child": "CompromisoCifrado"
+    },
+    {
+      "parent": "CompromisoCifrado",
+      "child": "ResilienciaProtocolo"
+    },
+    {
+      "parent": "DimensionClave",
+      "child": "FalloValidacion"
+    },
+    {
+      "parent": "DimensionClave",
+      "child": "ResilienciaProtocolo"
+    }
+  ],
+  "cpts": [
+    {
+      "node": "DecoherenciaCuantica",
+      "variables": [
+        "RuidoTermico",
+        "DecoherenciaCuantica"
+      ],
+      "values": [
+        [
+          0.88,
+          0.12
+        ],
+        [
+          0.22,
+          0.78
+        ]
+      ]
+    },
+    {
+      "node": "RuidoTermico",
+      "variables": [
+        "RuidoTermico"
+      ],
+      "values": [
+        0.72,
+        0.28
+      ]
+    },
+    {
+      "node": "TasaErrorTransito",
+      "variables": [
+        "DecoherenciaCuantica",
+        "RuidoTermico",
+        "TasaErrorTransito"
+      ],
+      "values": [
+        [
+          [
+            0.94,
+            0.06
+          ],
+          [
+            0.58,
+            0.42
+          ]
+        ],
+        [
+          [
+            0.36,
+            0.64
+          ],
+          [
+            0.07,
+            0.93
+          ]
+        ]
+      ]
+    },
+    {
+      "node": "ExposicionMitM",
+      "variables": [
+        "ExposicionMitM"
+      ],
+      "values": [
+        0.77,
+        0.23
+      ]
+    },
+    {
+      "node": "AtaqueSideChannel",
+      "variables": [
+        "AtaqueSideChannel"
+      ],
+      "values": [
+        0.82,
+        0.18
+      ]
+    },
+    {
+      "node": "FalloValidacion",
+      "variables": [
+        "TasaErrorTransito",
+        "DimensionClave",
+        "FalloValidacion"
+      ],
+      "values": [
+        [
+          [
+            0.91,
+            0.09
+          ],
+          [
+            0.97,
+            0.03
+          ]
+        ],
+        [
+          [
+            0.28,
+            0.72
+          ],
+          [
+            0.63,
+            0.37
+          ]
+        ]
+      ]
+    },
+    {
+      "node": "IntrusionPerimetro",
+      "variables": [
+        "ExposicionMitM",
+        "AtaqueSideChannel",
+        "IntrusionPerimetro"
+      ],
+      "values": [
+        [
+          [
+            0.98,
+            0.02
+          ],
+          [
+            0.74,
+            0.26
+          ]
+        ],
+        [
+          [
+            0.41,
+            0.59
+          ],
+          [
+            0.06,
+            0.94
+          ]
+        ]
+      ]
+    },
+    {
+      "node": "CompromisoCifrado",
+      "variables": [
+        "FalloValidacion",
+        "IntrusionPerimetro",
+        "CompromisoCifrado"
+      ],
+      "values": [
+        [
+          [
+            0.99,
+            0.01
+          ],
+          [
+            0.46,
+            0.54
+          ]
+        ],
+        [
+          [
+            0.52,
+            0.48
+          ],
+          [
+            0.04,
+            0.96
+          ]
+        ]
+      ]
+    },
+    {
+      "node": "DimensionClave",
+      "variables": [
+        "DimensionClave"
+      ],
+      "values": [
+        0.35,
+        0.65
+      ]
+    },
+    {
+      "node": "ResilienciaProtocolo",
+      "variables": [
+        "CompromisoCifrado",
+        "DimensionClave",
+        "ResilienciaProtocolo"
+      ],
+      "values": [
+        [
+          [
+            0.71,
+            0.29
+          ],
+          [
+            0.95,
+            0.05
+          ]
+        ],
+        [
+          [
+            0.11,
+            0.89
+          ],
+          [
+            0.43,
+            0.57
+          ]
+        ]
+      ]
+    }
+  ]
+}

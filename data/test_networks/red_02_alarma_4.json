@@ -1,0 +1,131 @@
+{
+  "nodes": [
+    {
+      "name": "Robo",
+      "states": [
+        "Sí",
+        "No"
+      ],
+      "position": {
+        "x": 40.0,
+        "y": 40.0
+      }
+    },
+    {
+      "name": "Terremoto",
+      "states": [
+        "Sí",
+        "No"
+      ],
+      "position": {
+        "x": 280.0,
+        "y": 40.0
+      }
+    },
+    {
+      "name": "Alarma",
+      "states": [
+        "Sí",
+        "No"
+      ],
+      "position": {
+        "x": 160.0,
+        "y": 200.0
+      }
+    },
+    {
+      "name": "LlamadaVecinos",
+      "states": [
+        "Sí",
+        "No"
+      ],
+      "position": {
+        "x": 160.0,
+        "y": 360.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "parent": "Robo",
+      "child": "Alarma"
+    },
+    {
+      "parent": "Terremoto",
+      "child": "Alarma"
+    },
+    {
+      "parent": "Alarma",
+      "child": "LlamadaVecinos"
+    }
+  ],
+  "cpts": [
+    {
+      "node": "Robo",
+      "variables": [
+        "Robo"
+      ],
+      "values": [
+        0.001,
+        0.999
+      ]
+    },
+    {
+      "node": "Terremoto",
+      "variables": [
+        "Terremoto"
+      ],
+      "values": [
+        0.002,
+        0.998
+      ]
+    },
+    {
+      "node": "Alarma",
+      "variables": [
+        "Robo",
+        "Terremoto",
+        "Alarma"
+      ],
+      "values": [
+        [
+          [
+            0.95,
+            0.05
+          ],
+          [
+            0.94,
+            0.06
+          ]
+        ],
+        [
+          [
+            0.29,
+            0.71
+          ],
+          [
+            0.001,
+            0.999
+          ]
+        ]
+      ]
+    },
+    {
+      "node": "LlamadaVecinos",
+      "variables": [
+        "Alarma",
+        "LlamadaVecinos"
+      ],
+      "values": [
+        [
+          0.9,
+          0.1
+        ],
+        [
+          0.05,
+          0.95
+        ]
+      ]
+    }
+  ]
+}

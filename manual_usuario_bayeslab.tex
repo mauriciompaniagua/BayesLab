@@ -1,0 +1,1234 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{amsmath,amssymb,booktabs,graphicx,float}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[unicode]{hyperref}
+
+\addto\captionsspanish{%
+  \renewcommand{\contentsname}{Tabla de contenidos}%
+  \renewcommand{\tablename}{Tabla}%
+  \renewcommand{\figurename}{Figura}%
+}
+\renewcommand{\contentsname}{Tabla de contenidos}
+
+\definecolor{codebg}{HTML}{F4F6F8}
+\definecolor{codeframe}{HTML}{D0D7DE}
+\definecolor{linkblue}{HTML}{1F4E79}
+
+\lstdefinestyle{term}{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeframe},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  aboveskip=0.85em,
+  belowskip=0.85em,
+  xleftmargin=0.55em,
+  framexleftmargin=0.45em,
+  framexrightmargin=0.35em
+}
+\lstset{style=term}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=linkblue,
+  urlcolor=linkblue,
+  citecolor=linkblue,
+  pdflang={es},
+  pdfencoding=auto,
+  bookmarksdepth=2,
+  pdftitle={BayesLab --- Manual de Usuario},
+  pdfauthor={Mauricio Miguel Paniagua Ramírez, Carlos Ivan Martinez Nava},
+  pdfsubject={Manual de usuario de BayesLab}
+}
+
+\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{2}
+
+\makeatletter
+\newcommand{\BayesParagraph}{%
+  \@startsection{paragraph}{4}{\z@}%
+    {-2.5ex \@plus -1ex \@minus -.2ex}%
+    {1.05ex \@plus .2ex}%
+    {\normalfont\normalsize\bfseries}%
+}
+\@addtoreset{paragraph}{subsubsection}
+\renewcommand{\theparagraph}{\thesubsubsection.\arabic{paragraph}}
+\AtBeginDocument{\let\BayesSubsub\subsubsection}
+\makeatother
+
+% Los cinco desarrollos definen los mismos comandos. Dentro de este
+% entorno se renuevan y los títulos del desarrollo bajan un nivel,
+% para que cada ejemplo conserve su propio apartado.
+\newenvironment{pasosve}{%
+  \providecommand{\VEInducedWidth}{0}%
+  \providecommand{\VEMaxScope}{0}%
+  \providecommand{\VEMaxEntries}{0}%
+  \providecommand{\VEEvidenceProb}{0}%
+  \providecommand{\VEAlpha}{0}%
+  \renewcommand{\subsection}{\BayesSubsub}%
+  \renewcommand{\subsubsection}{\BayesParagraph}%
+  \let\newcommand\renewcommand
+}{}
+
+\newcommand{\captura}[3]{%
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,height=0.36\textheight,keepaspectratio]{#1}
+    \caption{#2}
+    \label{#3}
+  \end{figure}
+}
+
+\newcommand{\leermasa}{%
+  \noindent\textbf{Lectura de \(P(E)\) y del orden.}\quad
+  La masa de la evidencia es la suma del factor de consulta antes de
+  normalizar: \(P(E)=\VEEvidenceProb\). La constante de normalización es
+  \(\alpha=1/P(E)=\VEAlpha\). Multiplicar ese factor por \(\alpha\) recupera
+  la posterior de la tabla comparativa. El orden \texttt{min-degree} de este
+  caso tiene ancho inducido \(\VEInducedWidth\): ningún producto abarca más de
+  \(\VEMaxScope\) variables y el factor más grande tiene \(\VEMaxEntries\)
+  celdas. Ese mismo orden aparece en el panel de inferencia.%
+}
+
+\begin{document}
+
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \thispagestyle{empty}
+  \centering
+  \vspace*{0.15cm}
+  \noindent
+  \begin{minipage}[c]{0.48\textwidth}
+    \raggedright
+    \includegraphics[height=2.45cm]{imagenes_institucion/UMSNH\space Logo\space Color.png}
+  \end{minipage}%
+  \hfill
+  \begin{minipage}[c]{0.48\textwidth}
+    \raggedleft
+    \includegraphics[height=2.45cm]{imagenes_institucion/FIE\space Escudo\space Azul\space Institucional.png}
+  \end{minipage}
+  \par
+  \vspace{0.7cm}
+  {\large Universidad Michoacana de San Nicolás de Hidalgo (UMSNH)\par}
+  \vspace{0.22cm}
+  {\large Facultad de Ingeniería Eléctrica (FIE)\par}
+  \vspace{0.22cm}
+  {\large Materia: Modelos Probabilistas\par}
+  \vspace{0.48cm}
+  \rule{0.72\textwidth}{0.45pt}\par
+  \vspace{0.72cm}
+  {\LARGE\bfseries BayesLab\par}
+  \vspace{0.38cm}
+  {\large Sistema Gráfico de Modelado e Inferencia\\[0.18em]
+  Probabilística mediante Eliminación de Variables\par}
+  \vspace{0.62cm}
+  {\LARGE\bfseries Manual de Usuario\par}
+  \vspace{0.72cm}
+  \begin{tabular}{@{}>{\bfseries}l@{\hspace{0.75em}}p{12.15cm}@{}}
+    Universidad  & Universidad Michoacana de San Nicolás de Hidalgo (UMSNH) \\[0.38em]
+    Dependencia  & Facultad de Ingeniería Eléctrica (FIE) \\[0.38em]
+    Materia      & Modelos Probabilistas \\[0.38em]
+    Proyecto     & BayesLab --- Sistema Gráfico de Modelado e Inferencia Probabilística mediante Eliminación de Variables \\[0.38em]
+    Documento    & Manual de Usuario \\[0.38em]
+    Repositorio  & \url{https://github.com/mauriciompaniagua/BayesLab} \\[0.38em]
+    Integrantes  & Mauricio Miguel Paniagua Ramírez \\[0.12em]
+                 & Carlos Ivan Martinez Nava \\[0.12em]
+                 & \textcolor{red}{Josue Antonio Flores Cruz (Baja de la carrera)} \\[0.38em]
+    Fecha        & Noviembre de 2026 \\
+  \end{tabular}
+  \vfill
+  {\large Noviembre de 2026\par}
+  \vspace*{0.35cm}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\tableofcontents
+\clearpage
+
+\section{Requisitos del sistema e instalación}
+\label{sec:instalacion}
+
+BayesLab se usa en la máquina local. El camino previsto es uno solo.
+En Windows se ejecuta \texttt{iniciar\_\allowbreak bayeslab.bat}.
+En GNU/Linux y macOS se ejecuta \texttt{iniciar\_\allowbreak bayeslab.sh}.
+El script crea \texttt{.venv} si no existe, instala \texttt{requirements.txt}
+cuando faltan los paquetes, monta el build estático \texttt{frontend/dist/}
+incluido en el repositorio y abre \url{http://127.0.0.1:8000} en el navegador.
+No hace falta Node.js ni una segunda terminal. Ese mismo origen entrega la
+interfaz y las rutas \texttt{/api}.
+
+La raíz es la carpeta que contiene \texttt{src/}, \texttt{frontend/},
+\texttt{requirements.txt}, \texttt{data/} y los dos scripts. El modo de dos
+terminales, Uvicorn en el puerto~\(8000\) y Vite con \texttt{npm run dev} en
+el puerto~\(5173\), está en la sección~\ref{sec:desarrollo}. Solo hace falta
+si se desea modificar el código fuente de React en \texttt{frontend/src/}.
+
+\subsection{Método 1 (Recomendado --- Arranque rápido en un clic)}
+\label{sec:metodo1}
+
+Hace falta Python~3.10 o posterior, como detalla la
+sección~\ref{sec:software}. El build de la interfaz ya viaja en
+\texttt{frontend/dist/}: el arranque no pide Node.js.
+
+En Windows, desde la raíz, ejecuta el lanzador o haz doble clic en él:
+
+\begin{lstlisting}[title={Arranque en Windows}]
+iniciar_bayeslab.bat
+\end{lstlisting}
+
+En GNU/Linux y macOS, también desde la raíz:
+
+\begin{lstlisting}[title={Arranque en GNU/Linux o macOS}]
+chmod +x iniciar_bayeslab.sh && ./iniciar_bayeslab.sh
+\end{lstlisting}
+
+Los dos scripts hacen el mismo recorrido.
+
+\begin{enumerate}
+  \item Sitúan el directorio de trabajo en la carpeta del script.
+  \item Crean \texttt{.venv} si no existe. En Windows prueban \texttt{py -3}
+        y, si no está, \texttt{python}. En GNU/Linux y macOS prueban
+        \texttt{python3} y después \texttt{python}.
+  \item Comprueban \texttt{import fastapi, uvicorn, pydantic, numpy, networkx}.
+        Si esa importación falla, instalan \texttt{requirements.txt} con el
+        pip del entorno.
+  \item Montan el build estático \texttt{frontend/dist/}. Uvicorn lo publica
+        con \texttt{StaticFiles} en la misma dirección que la API. Con
+        \texttt{frontend/dist/index.html} presente no hace falta Node.js.
+  \item Abren el navegador en \url{http://127.0.0.1:8000}.
+  \item Dejan un solo proceso de Uvicorn, sin recarga automática:
+\end{enumerate}
+
+\begin{lstlisting}[title={Proceso único que dejan los dos lanzadores}]
+python -m uvicorn src.api.main:app --host 127.0.0.1 --port 8000
+\end{lstlisting}
+
+Ese comando lo escribe el script: no hace falta copiarlo. La ventana del
+script permanece abierta mientras uses BayesLab. Para detener el servidor,
+pulsa Ctrl+C en esa ventana.
+
+Si faltara \texttt{frontend/dist/index.html}, el script intentaría compilar
+la interfaz con \texttt{npm run build} y entonces sí pediría Node.js. El
+repositorio ya incluye ese build, así que el arranque habitual no entra
+por ahí.
+
+Cuando el navegador abra \url{http://127.0.0.1:8000}, la ventana muestra el
+título BayesLab, la lista de variables, el lienzo y el panel derecho. La
+documentación de la API sigue en \url{http://127.0.0.1:8000/docs}.
+
+\subsection{Plataformas}
+
+La instalación de este manual se probó en \textbf{Windows~11}, con PowerShell
+y Python en el \texttt{PATH}. El mismo proyecto funciona en
+\textbf{GNU/Linux} y en \textbf{macOS}. En las tres plataformas la aplicación
+es el navegador de escritorio más el proceso que abre el script de la
+sección~\ref{sec:metodo1}: no hay un instalador distinto por sistema
+operativo. Chrome, Firefox y Edge recientes sirven por igual. La diferencia
+entre plataformas está en qué lanzador se ejecuta y, solo en el modo de
+desarrollo, en cómo se crea a mano el entorno virtual.
+
+\subsection{Software previo}
+\label{sec:software}
+
+Para el método~1 hacen falta:
+
+\begin{itemize}
+  \item Python~3.10 o posterior, con \texttt{pip}. El servidor usa la
+        sintaxis de esa versión: anotaciones \texttt{list[str]} y uniones
+        escritas con \texttt{|}.
+  \item Un navegador de escritorio actual.
+\end{itemize}
+
+Node.js no hace falta para abrir BayesLab. El repositorio incluye
+\texttt{frontend/dist/} y el script lo monta en el puerto~\(8000\).
+Node.js \(20.19\) o posterior, o bien Node.js \(22.12\) o posterior,
+solo entra si se modifica \texttt{frontend/src/} con el modo de la
+sección~\ref{sec:desarrollo}. Vite~7 declara ese requisito en su campo
+\texttt{engines}. Con Node llega \texttt{npm}.
+
+Comprueba Python y pip en la terminal:
+
+\begin{lstlisting}[title={Comprobar Python y pip}]
+python --version
+pip --version
+\end{lstlisting}
+
+\texttt{node} y \texttt{npm} solo si vas a usar el modo de desarrollo:
+
+\begin{lstlisting}[title={Comprobar Node.js y npm, solo en modo de desarrollo}]
+node --version
+npm --version
+\end{lstlisting}
+
+En GNU/Linux y macOS el intérprete suele llamarse \texttt{python3}. Si
+\texttt{python --version} no responde, el script prueba \texttt{python3}
+por su cuenta. En Windows, si \texttt{python} no está en el \texttt{PATH},
+el script prueba el lanzador \texttt{py -3}.
+
+\subsection{Dependencias exactas}
+
+El archivo \texttt{requirements.txt} de la raíz fija el servidor. Esas son
+las versiones que debe resolver \texttt{pip}:
+
+\begin{table}[H]
+  \centering
+  \caption{Dependencias de Python fijadas en \texttt{requirements.txt}.}
+  \label{tab:deps-py}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Paquete & Versión \\
+    \midrule
+    fastapi    & 0.143.3 \\
+    uvicorn    & 0.54.0 \\
+    pydantic   & 2.14.1 \\
+    numpy      & 2.2.6 \\
+    networkx   & 3.7 \\
+    pytest     & 9.1.1 \\
+    requests   & 2.34.2 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+FastAPI y Uvicorn atienden el puerto~\(8000\). Pydantic valida el JSON de la
+red y de la consulta. NumPy guarda los factores y NetworkX el grafo dirigido.
+Pytest y Requests quedan instalados para la batería de pruebas; la interfaz
+no los necesita para consultar una red.
+
+La interfaz declara sus paquetes en \texttt{package.json}, dentro de
+la carpeta \texttt{frontend/}. El archivo \texttt{package-lock.json}
+de esa misma carpeta congela la instalación con la que se construyó
+esta versión. La tabla~\ref{tab:deps-js} recoge las versiones efectivas.
+
+\begin{table}[H]
+  \centering
+  \caption{Dependencias de la interfaz fijadas por \texttt{package-lock.json}.}
+  \label{tab:deps-js}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Paquete & Declarado & Instalado \\
+    \midrule
+    react                  & \texttt{\^{}19.1.1} & 19.3.1 \\
+    react-dom              & \texttt{\^{}19.1.1} & 19.3.1 \\
+    axios                  & \texttt{\^{}1.12.2} & 1.20.0 \\
+    \texttt{@xyflow/react} & \texttt{\^{}12.8.4} & 12.12.0 \\
+    vite                   & \texttt{\^{}7.1.5}  & 7.3.7 \\
+    \texttt{@vitejs/plugin-react} & \texttt{\^{}5.0.3} & 5.2.0 \\
+    tailwindcss            & \texttt{\^{}4.1.13} & 4.3.3 \\
+    \texttt{@tailwindcss/vite} & \texttt{\^{}4.1.13} & 4.3.3 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+React dibuja la ventana. React Flow (\texttt{@xyflow/react}) es el lienzo de
+nodos y aristas. Axios envía la red a \texttt{/api}. En el método~1 esas
+piezas ya van compiladas en \texttt{frontend/dist/} y las sirve el
+puerto~\(8000\). Vite y el puerto~\(5173\) solo entran en el modo de
+desarrollo de la sección~\ref{sec:desarrollo}. Tailwind solo interviene en
+el estilo.
+
+\subsection{Modo de desarrollo (opcional, dos terminales)}
+\label{sec:desarrollo}
+
+Esta instalación manual solo hace falta si se desea modificar el código
+fuente de React en \texttt{frontend/src/}. El uso habitual es el método~1:
+un script y \url{http://127.0.0.1:8000}. Aquí se abren dos terminales a la
+vez. La primera permanece en la raíz y sirve la API. La segunda entra en
+\texttt{frontend/} y publica la interfaz con Vite. El navegador habla con
+el puerto~\(5173\), y Vite reenvía cada ruta \texttt{/api} al puerto~\(8000\).
+
+\subsubsection{Entorno virtual de Python}
+
+El servidor se instala dentro de un entorno virtual, en la raíz del proyecto,
+para no mezclar estas versiones con el Python del sistema.
+
+En Windows~11, con PowerShell:
+
+\begin{lstlisting}[title={Crear y activar el entorno en Windows}]
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+\end{lstlisting}
+
+Si PowerShell rechaza el script, ejecuta una sola vez el comando siguiente
+y vuelve a lanzar \texttt{Activate.ps1}. El indicador de la terminal debe
+mostrar \texttt{(.venv)}.
+
+\begin{lstlisting}[title={Permitir scripts locales en PowerShell}]
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+\end{lstlisting}
+
+En GNU/Linux y macOS:
+
+\begin{lstlisting}[title={Crear y activar el entorno en GNU/Linux o macOS}]
+python3 -m venv .venv
+source .venv/bin/activate
+\end{lstlisting}
+
+Con el entorno activo, instala las versiones de la tabla~\ref{tab:deps-py}:
+
+\begin{lstlisting}[title={Instalar el servidor}]
+pip install -r requirements.txt
+\end{lstlisting}
+
+Para salir del entorno más adelante se usa \texttt{deactivate}. Hay que
+activarlo de nuevo cada vez que se abra una terminal para el servidor.
+
+\subsubsection{Arranque del servidor API (puerto 8000)}
+
+Deja esta primera terminal en la raíz, con el entorno activo. El proceso
+queda escuchando en \url{http://127.0.0.1:8000}:
+
+\begin{lstlisting}[title={Arrancar la API}]
+uvicorn src.api.main:app --host 127.0.0.1 --port 8000 --reload
+\end{lstlisting}
+
+La opción \texttt{--reload} reinicia el proceso cuando cambia el código de
+Python. Cuando la terminal indique que Uvicorn está en marcha, la
+documentación interactiva de la API queda en
+\url{http://127.0.0.1:8000/docs}. No cierres esta ventana mientras uses la
+aplicación. Para detenerla, pulsa Ctrl+C en esa terminal.
+
+\subsubsection{Arranque de la interfaz web (puerto 5173)}
+
+Abre una segunda terminal, entra otra vez en la raíz y levanta la interfaz.
+\texttt{npm install} solo hace falta la primera vez, o cuando cambie
+\texttt{frontend/package.json}.
+
+En Windows PowerShell los tres pasos van separados, porque PowerShell~5 no
+acepta \texttt{\&\&}:
+
+\begin{lstlisting}[title={Instalar y arrancar la interfaz en Windows}]
+cd frontend
+npm install
+npm run dev
+\end{lstlisting}
+
+En GNU/Linux y macOS puede usarse la misma secuencia, o bien una sola línea:
+
+\begin{lstlisting}[title={La misma secuencia en una línea}]
+cd frontend && npm install && npm run dev
+\end{lstlisting}
+
+Vite anuncia la interfaz en \url{http://localhost:5173}. Ábrela en el
+navegador. El proxy de desarrollo envía cada petición que empieza por
+\texttt{/api} a \url{http://127.0.0.1:8000}, así que el navegador habla con
+un solo origen. Si la página carga y la barra de avisos no informa de un
+fallo de red, los dos procesos están comunicados.
+
+El orden de una sesión es: activar el entorno, arrancar Uvicorn en el puerto
+\(8000\), y en la otra terminal arrancar Vite en el puerto~\(5173\). Al
+terminar, detén cada proceso con Ctrl+C.
+
+\subsubsection{Comprobación rápida}
+
+Con ambos procesos en marcha:
+
+\begin{enumerate}
+  \item Abre \url{http://127.0.0.1:8000/docs} y comprueba que responde el
+        esquema de BayesLab.
+  \item Abre \url{http://localhost:5173}. La ventana muestra el título
+        BayesLab, la lista de variables, el lienzo y el panel derecho.
+  \item Si el navegador dice que no hay conexión con el backend en el puerto
+        \(8000\), la primera terminal no está sirviendo la API o no se
+        arrancó desde la raíz del proyecto.
+\end{enumerate}
+
+\section{Descripción de la interfaz gráfica}
+\label{sec:gui}
+
+La ventana es un editor de grafos. Cada variable aleatoria es un nodo y cada
+dependencia condicional es una arista dirigida, del padre hacia el hijo. El
+dibujo lo realiza React Flow: se pueden mover nodos, cambiar el zoom y trazar
+conexiones. La red que se ve es la misma que después viaja al motor de
+eliminación de variables.
+
+\subsection{Organización de la ventana}
+
+La pantalla se divide en cuatro zonas. La barra superior identifica la
+aplicación y concentra la gestión de archivos. El cuerpo tiene tres columnas:
+la lista de variables, el lienzo y el panel de trabajo. El pie resume el
+estado del grafo.
+
+\begin{table}[H]
+  \centering
+  \caption{Zonas de la ventana principal.}
+  \label{tab:zonas}
+  \begin{tabular}{@{}lp{10.2cm}@{}}
+    \toprule
+    Zona & Qué permite \\
+    \midrule
+    Barra superior &
+      Crear una red vacía, elegir un escenario de demostración, validar
+      contra el servidor, guardar la red en JSON y abrir un archivo. \\
+    Variables &
+      Agregar un nodo y seleccionarlo. Muestra el nombre, los estados y el
+      cupo usado sobre diez. \\
+    Lienzo &
+      Colocar los nodos y trazar las aristas. Incluye zoom, minimapa y una
+      ayuda breve. \\
+    Panel derecho &
+      Dos pestañas: \textbf{Nodo}, para la variable y su CPT, e
+      \textbf{Inferencia}, para la consulta. \\
+    Pie &
+      Número de nodos y de aristas, si el grafo es un DAG y si las filas
+      locales de las CPT suman uno. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Lienzo interactivo de nodos y aristas}
+
+Un nodo muestra su nombre, sus estados y cuántos padres tiene. El punto
+superior es la entrada: por ahí llegan los padres. El punto inferior es la
+salida: de ahí sale la flecha hacia los hijos. La arista es una polilínea con
+punta y se lee como «el origen condiciona al destino».
+
+El lienzo admite estas acciones:
+
+\begin{itemize}
+  \item Arrastrar un nodo para ordenar el dibujo. La posición se conserva al
+        guardar.
+  \item Unir el punto inferior de un padre con el punto superior de un hijo.
+  \item Seleccionar un nodo o una arista y pulsar Supr o Retroceso para
+        borrarlo. La lista izquierda lo recuerda.
+  \item Cambiar el zoom con la rueda del ratón o con los controles de la
+        esquina. El minimapa desplaza la vista cuando la red ocupa más que
+        la ventana.
+\end{itemize}
+
+Si el lienzo está vacío, un aviso invita a agregar variables o a cargar el
+ejemplo de ciberseguridad. El contador de la lista no pasa de \(10\): a
+partir de ese número, \textbf{Agregar nodo} queda desactivado. Se pueden
+dejar uno o dos nodos mientras se construye el dibujo; la validación del
+servidor, en cambio, exige entre \(3\) y \(10\).
+
+El borde del nodo pasa a rojo, y la lista marca un punto rojo, cuando alguna
+fila de su CPT no suma \(1\). Un punto verde indica que la tabla local es una
+distribución.
+
+\subsection{Panel de creación y edición de propiedades y CPT}
+
+Con un nodo seleccionado, la pestaña \textbf{Nodo} es el editor de esa
+variable. Si no hay selección, el panel pide elegir un nodo del lienzo.
+
+El formulario tiene dos campos, que se confirman con \textbf{Aplicar nodo}:
+
+\begin{itemize}
+  \item \textbf{Nombre.} Identificador único y visible. Al aplicarlo, las
+        aristas y las consultas que usaban el nombre anterior pasan al nuevo.
+  \item \textbf{Estados.} Lista ordenada de valores discretos. \textbf{Agregar}
+        abre un renglón y \textbf{Quitar} lo elimina; siempre queda al menos
+        un estado. Los nombres se recortan, no pueden quedar vacíos y no
+        pueden repetirse dentro del mismo nodo. El orden de la lista es el
+        orden de las columnas de la CPT y el de las opciones de evidencia.
+\end{itemize}
+
+Cambiar el número o el texto de los estados, y luego pulsar
+\textbf{Aplicar nodo}, sustituye la CPT de esa variable y la de sus hijos
+por una distribución uniforme. El nombre y los estados no se publican en el
+lienzo hasta ese botón. Las celdas de la tabla, en cambio, se guardan en
+cuanto se editan.
+
+\textbf{Eliminar} quita la variable y todas las aristas que la tocan. Debajo
+del formulario, el recuadro de padres e hijos resume la vecindad según las
+aristas actuales. El orden de los padres es el orden en que se crearon las
+aristas, y ese mismo orden define las columnas de la tabla.
+
+La tabla de probabilidad condicional ocupa el resto de la pestaña:
+
+\begin{itemize}
+  \item Si el nodo no tiene padres, hay una sola fila: la distribución sobre
+        sus estados.
+  \item Si tiene padres, cada fila es una combinación de esos padres y debe
+        sumar \(1\). La primera columna de padres cambia más despacio y la
+        última, más rápido.
+  \item Cada estado del nodo tiene una columna \(P(\text{estado})\).
+  \item La columna \(\Sigma\) muestra \texttt{1.0000} cuando la fila cierra,
+        o el texto «falta» o «sobra» con la diferencia.
+\end{itemize}
+
+Cada celda acepta un decimal mayor o igual que cero. El punto es el
+separador; una coma se acepta y se lee como punto. La entrada se redondea a
+seis decimales. La interfaz y el servidor aceptan una diferencia absoluta de
+hasta \(10^{-5}\). Fuera de ese margen la fila se considera inválida y el pie
+cuenta cuántas CPT hay que corregir.
+
+Encima de la tabla hay dos atajos. \textbf{Uniforme} reparte la misma
+probabilidad en cada fila y deja el residuo del redondeo en la última celda,
+de modo que la fila suma exactamente uno. \textbf{Completar} escribe en la
+última columna el complemento a uno del resto de la fila, sin tocar las demás
+celdas. Conviene usarlo cuando esas celdas ya suman como máximo uno: si
+suman más, el complemento sale negativo y el servidor sigue rechazando la
+tabla.
+
+\subsection{Panel de gestión de archivos}
+
+La gestión de archivos está en la barra superior, de izquierda a derecha:
+
+\begin{itemize}
+  \item \textbf{Nueva} vacía el lienzo, la consulta y el resultado.
+  \item El menú de escenario y el botón \textbf{Ejemplo} colocan una red de
+        demostración. Hay dos: «Aspersor clásico» y «Ciberseguridad PQC».
+        La segunda es la red de diez nodos de la sección~\ref{sec:ej-10}.
+        La primera es un grafo didáctico distinto del aspersor de la
+        sección~\ref{sec:ej-3}: ahí Lluvia es padre de Rociador y la prior
+        de Lluvia es \(0{,}25\). Para reproducir los cinco casos de este
+        manual hay que usar \textbf{Cargar} con los JSON de
+        \texttt{data/test\_networks/}.
+  \item \textbf{Validar} envía la red a \texttt{POST /api/network/validate}.
+        El servidor exige entre \(3\) y \(10\) nodos, un DAG y filas de CPT
+        que sumen \(1\). El aviso de la barra muestra la aceptación o el
+        motivo del rechazo. Esta llamada no escribe ningún archivo.
+  \item \textbf{Guardar} usa \texttt{POST /api/network/save} con las mismas
+        reglas. Si la red es válida, el servidor escribe
+        \texttt{red-AAAAMMDD-HHMMSS.json} en \texttt{data/networks/} y el
+        navegador descarga ese mismo texto. La variable de entorno
+        \texttt{BAYESLAB\_NETWORK\_DIR} cambia la carpeta de destino.
+  \item \textbf{Cargar} abre un selector de archivos \texttt{.json}. El
+        navegador lee el documento en local y reconstruye nodos, posiciones,
+        aristas y CPT. Al cargar se limpian la consulta, la evidencia y el
+        resultado anterior.
+\end{itemize}
+
+\subsection{Panel de inferencia}
+
+La pestaña \textbf{Inferencia} formula
+\(P(\text{consulta}\mid\text{evidencia})\) sin salir del grafo. Sus bloques,
+de arriba abajo, son las variables de consulta, la evidencia, la fórmula en
+curso, el botón \textbf{Ejecutar inferencia} y, cuando ya hay respuesta, la
+distribución normalizada, el orden de eliminación y la bitácora. La
+sección~\ref{sec:consultas} explica cómo leer cada uno.
+
+\subsection{Pie de estado}
+
+El pie muestra cuatro datos en una sola línea: nodos usados sobre el máximo
+de diez, número de aristas, si el lienzo es un DAG o contiene un ciclo, y si
+las filas locales suman uno o cuántas CPT hay que corregir. La comprobación
+de ciclos del pie es la del grafo ya dibujado. La comprobación que impide
+cerrar un ciclo nuevo ocurre antes, en el momento de soltar la arista.
+
+\section{Gestión de redes bayesianas}
+\label{sec:gestion}
+
+Esta sección recorre el ciclo completo: crear la red en el lienzo, cuantificarla,
+guardarla, volver a abrirla y obtener una salida legible.
+
+\subsection{Crear nodos}
+
+Pulsa \textbf{Agregar nodo}. Aparece una variable llamada \texttt{Nodo 1},
+\texttt{Nodo 2} y así sucesivamente, con los estados \texttt{Sí} y
+\texttt{No} y una CPT uniforme \(0{,}5\) y \(0{,}5\). El nodo queda
+seleccionado y su ficha ocupa la pestaña \textbf{Nodo}.
+
+La red de trabajo de este proyecto tiene como mínimo \(3\) nodos y como
+máximo \(10\). El lienzo deja agregar hasta el décimo y después desactiva el
+botón. Con menos de tres nodos se puede seguir dibujando, pero
+\textbf{Validar}, \textbf{Guardar} y \textbf{Ejecutar inferencia} responden
+con error hasta alcanzar ese mínimo.
+
+Arrastra cada nodo para separar padres e hijos antes de trazar flechas. Una
+disposición de arriba abajo, con las causas arriba y los efectos abajo, hace
+legible el DAG y coincide con el sentido de los puntos de conexión.
+
+\subsection{Definir estados}
+
+En la pestaña \textbf{Nodo}:
+
+\begin{enumerate}
+  \item Escribe el nombre de la variable.
+  \item Edita la lista de estados. \textbf{Agregar} suma un renglón;
+        \textbf{Quitar} lo retira. El orden en que quedan es el orden de las
+        columnas \(P(\text{estado})\) y el de los menús de evidencia.
+  \item Pulsa \textbf{Aplicar nodo}.
+\end{enumerate}
+
+Hasta ese botón, el lienzo sigue mostrando el nombre y los estados anteriores.
+Si los estados cambiaron, la CPT de este nodo y la de sus hijos vuelven a ser
+uniformes: hay que reescribirlas. Conviene fijar nombres y estados antes de
+cargar las probabilidades.
+
+\subsection{Trazar conexiones dirigidas}
+
+Para cada dependencia, arrastra desde el punto inferior del padre hasta el
+punto superior del hijo. La flecha queda dibujada solo si el grafo sigue
+siendo un DAG. El lienzo rechaza la arista, no la dibuja, y explica el motivo
+en la barra de avisos, en tres casos:
+
+\begin{itemize}
+  \item el nodo se conectaría consigo mismo;
+  \item esa dependencia ya existe;
+  \item la arista cerraría un ciclo, aunque el camino de regreso pase por
+        otros nodos.
+\end{itemize}
+
+El mensaje de ciclo tiene la forma
+«\(A \rightarrow B\) cierra un ciclo. El grafo debe seguir siendo un DAG».
+El pie permanece en «DAG en el lienzo» mientras la estructura es válida.
+Esta comprobación es local e inmediata: no hace falta pulsar \textbf{Validar}
+para saber si el grafo sigue siendo acíclico. \textbf{Validar} repite la
+prueba en el servidor y, además, revisa el tamaño de la red y las CPT.
+
+Al aceptar una arista, la CPT del hijo pasa a ser uniforme, porque sus padres
+cambiaron. El aviso lo indica. Por eso el orden de trabajo estable es:
+nombres, estados, aristas y, al final, las tablas. Borrar una arista o un
+nodo también reinicia la CPT de los hijos que pierden un padre.
+
+\subsection{Editar las tablas CPT}
+
+Selecciona el hijo, abre \textbf{Nodo} y escribe cada celda. Una fila es una
+distribución condicional: sus valores son mayores o iguales que cero y suman
+\(1\) dentro de la tolerancia \(10^{-5}\). La columna \(\Sigma\) es la guía.
+\textbf{Completar} cierra la última celda cuando el resto de la fila ya suma
+como máximo uno. \textbf{Uniforme} descarta lo escrito y reparte partes
+iguales.
+
+Una red nueva, con dos estados y sin padres, empieza en \(0{,}5\) y \(0{,}5\).
+Con tres estados, \textbf{Uniforme} deja las dos primeras celdas en
+\(0{,}333333\) y la última en \(0{,}333334\), para que la fila sume uno a
+seis decimales.
+
+\textbf{Validar} es el cierre de esta etapa. Si la barra confirma el número
+de nodos y de aristas, la red ya puede guardarse y consultarse.
+
+\subsection{Guardar en JSON}
+
+Pulsa \textbf{Guardar}. El servidor aplica otra vez las reglas de validación
+y, si la red pasa, escribe
+\texttt{data/networks/red-AAAAMMDD-HHMMSS.json} y el navegador descarga el
+mismo documento. La red del lienzo no se modifica.
+
+El archivo tiene dos listas, \texttt{nodes} y \texttt{edges}. Cada nodo lleva
+su nombre, sus estados, la posición \((x, y)\) del lienzo y su factor CPT.
+Cada arista lleva \texttt{parent} y \texttt{child}. Dentro de la CPT,
+\texttt{variables} ordena los ejes ---padres en el orden de las aristas y, al
+final, el propio nodo--- y \texttt{values} es la tabla en una lista plana: el
+estado del nodo es el índice que cambia más rápido.
+
+\begin{lstlisting}[title={Fragmento del documento que descarga Guardar}]
+{
+  "nodes": [
+    {
+      "name": "Lluvia",
+      "states": ["Si", "No"],
+      "position": {"x": 200.0, "y": 40.0},
+      "cpt": {
+        "variables": ["Lluvia"],
+        "values": [0.2, 0.8]
+      }
+    }
+  ],
+  "edges": [
+    {"parent": "Lluvia", "child": "CespedMojado"}
+  ]
+}
+\end{lstlisting}
+
+El archivo real conserva el acento del estado: en la red del aspersor se
+escribe \texttt{Sí}. El listado anterior usa \texttt{Si} porque el bloque de
+código de este documento admite solo ASCII.
+
+\textbf{Cargar} también acepta el cuerpo que la interfaz envía a la API. En
+ese cuerpo la CPT no va dentro del nodo: viaja en una lista \texttt{cpts},
+con \texttt{node}, \texttt{variables} y \texttt{values}. Los valores pueden
+ir planos o anidados. Las redes de \texttt{data/test\_networks/} usan esa
+segunda forma y se abren con \textbf{Cargar}.
+
+Si a un nodo le falta la tabla, o si la tabla no coincide con sus padres, la
+interfaz avisa y coloca una CPT uniforme en ese nodo. Un ciclo presente en el
+archivo se dibuja, y el aviso indica que \textbf{Validar} lo rechazará.
+
+\subsection{Importar una red existente}
+
+\begin{enumerate}
+  \item Pulsa \textbf{Cargar}.
+  \item \raggedright Elige un archivo \texttt{.json}.
+        Los cinco casos de este manual están en \texttt{data/test\_networks/}.\par
+  \item Lee el aviso: número de nodos, número de aristas y, si las hubo,
+        advertencias de CPT o de ciclo.
+  \item Recorre la pestaña \textbf{Nodo} de cada variable si quieres revisar
+        la tabla antes de consultar.
+\end{enumerate}
+
+Los cinco archivos de la validación experimental son:
+
+\begin{table}[H]
+  \centering
+  \caption{Redes de prueba que reproduce la sección~\ref{sec:ejemplos}.}
+  \label{tab:archivos}
+  \begin{tabular}{@{}cll@{}}
+    \toprule
+    Nodos & Archivo & Red \\
+    \midrule
+    3  & \texttt{red\_01\_aspersor\_3.json}        & Aspersor \\
+    4  & \texttt{red\_02\_alarma\_4.json}          & Alarma \\
+    5  & \texttt{red\_03\_contratacion\_5.json}    & Contratación \\
+    6  & \texttt{red\_04\_diagnostico\_6.json}     & Diagnóstico \\
+    10 & \texttt{red\_06\_ciberseguridad\_10.json} & Ciberseguridad PQC \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+La red de sensores de diez nodos, \texttt{red\_05\_sensores\_10.json}, también
+se abre con \textbf{Cargar}. No forma parte de los cinco casos de este manual.
+La red de ciberseguridad, además del JSON, está en el menú \textbf{Ejemplo}
+con la etiqueta «Ciberseguridad PQC».
+
+\subsection{Generar e imprimir salidas legibles}
+
+BayesLab deja tres salidas que se pueden leer fuera de la sesión:
+
+\begin{enumerate}
+  \item \textbf{El JSON de la red.} \textbf{Guardar} descarga un documento
+        UTF-8 con nodos, estados, posiciones, aristas y CPT. Se abre en
+        cualquier editor de texto y se vuelve a cargar en otra sesión o en
+        otro equipo.
+  \item \textbf{El panel de inferencia.} Tras \textbf{Ejecutar inferencia}, la
+        pestaña muestra la distribución a cuatro decimales, una barra por
+        asignación, el orden de eliminación y la bitácora de factores. El
+        valor completo de cada probabilidad aparece al detener el puntero
+        sobre la cifra. Abre los pasos de la bitácora que quieras conservar
+        en la impresión.
+  \item \textbf{La impresión del navegador.} Con la pestaña de inferencia
+        visible, pulsa Ctrl+P en Windows y en GNU/Linux, o Cmd+P en macOS.
+        El cuadro de impresión del navegador genera el PDF o la copia en
+        papel de la ventana actual: grafo, consulta y posterior. Conviene
+        ocultar encabezados del navegador y usar orientación horizontal si
+        el lienzo no cabe a lo ancho.
+\end{enumerate}
+
+La barra de avisos confirma cada una de estas acciones con una frase
+legible: red validada, archivo guardado con su nombre, o inferencia lista y
+distribución normalizada.
+
+\section{Formulación de consultas e interpretación}
+\label{sec:consultas}
+
+La pestaña \textbf{Inferencia} arma la pregunta y muestra la respuesta del
+motor de eliminación de variables. La red tiene que ser un DAG de entre \(3\)
+y \(10\) nodos, con cada fila de CPT sumando \(1\). Si no lo es, el servidor
+responde \(400\) y la barra de avisos muestra el motivo; no hay distribución.
+
+\subsection{Seleccionar las variables de consulta}
+
+En \textbf{Variables de consulta} cada nodo es un botón. Pulsarlo incluye la
+variable en la pregunta; pulsarlo de nuevo la quita. Hace falta al menos una.
+El orden de las marcas es el orden de los ejes de la distribución resultante:
+la primera variable marcada es el primer eje. Una línea monoespaciada, encima
+del botón de ejecución, reescribe la fórmula a medida que cambian las marcas.
+Sin evidencia se lee \(P(\text{Lluvia})\); con evidencia,
+\(P(\text{Lluvia} \mid \text{CespedMojado} = \text{Sí})\).
+
+\subsection{Asignar la evidencia}
+
+El bloque \textbf{Evidencia} lista todas las variables. El menú de cada una
+ofrece «Sin evidencia» o uno de sus estados. Elegir un estado condiciona la
+consulta a esa observación. Una variable que ya está en la consulta no admite
+evidencia al mismo tiempo: su menú queda en «En la consulta» y desactivado.
+Para observarla hay que quitarla antes de la lista de consulta.
+
+Las variables que no están ni en la consulta ni en la evidencia son ocultas.
+El motor las suma durante la eliminación. Borrar un nodo, cambiar sus estados
+o cargar otro archivo retira de la consulta y de la evidencia los datos que
+ya no existen.
+
+Si la evidencia tiene probabilidad cero, la respuesta es \(400\) y no hay
+distribución: no existe una posterior que condicionar.
+
+\subsection{Ejecutar la eliminación de variables}
+
+\textbf{Ejecutar inferencia} envía \texttt{POST /api/infer}. El cuerpo lleva
+la red del lienzo y la consulta, con \texttt{query\_variables} y
+\texttt{evidence}. El motor copia las CPT, las reduce con la evidencia,
+elimina las variables ocultas y normaliza el factor que queda sobre las
+variables de consulta.
+
+El orden de eliminación lo elige el servidor. Es el heurístico
+\textbf{min-degree} sobre el grafo moral: se quita la dirección de las
+aristas, se conectan entre sí los padres de un mismo hijo, y en cada paso
+sale la variable oculta de menor grado actual. A igual grado, el desempate es
+el nombre. El usuario no escribe ese orden; lo lee en el panel cuando la
+respuesta llega.
+
+Mientras el cálculo está en curso el botón muestra «Calculando…». Al
+terminar, la barra indica que la distribución está normalizada y el panel
+hace scroll hasta el resultado.
+
+\subsection{\texorpdfstring{Interpretar la posterior, \(P(E)\) y el orden}{Interpretar la posterior, P(E) y el orden}}
+
+La respuesta se lee en tres bloques.
+
+\begin{enumerate}
+  \item \textbf{Distribución normalizada.} Una fila por cada asignación de
+        las variables de consulta, con su probabilidad y una barra
+        proporcional. Las probabilidades mostradas suman \(1\). En pantalla
+        hay cuatro decimales; el valor completo está en el texto emergente
+        de la cifra. Esa es la posterior
+        \(P(\text{consulta}\mid\text{evidencia})\).
+  \item \textbf{Orden de eliminación.} La secuencia de variables ocultas, de
+        la primera que se sumó a la última, unidas por flechas. Es el orden
+        \texttt{min-degree} descrito arriba. Si la consulta y la evidencia
+        cubren toda la red, no hay variables ocultas y el panel lo indica.
+  \item \textbf{Bitácora.} Un paso por cada variable eliminada. El encabezado
+        nombra la variable. Dentro se leen los factores que entraron al
+        producto, escritos por su alcance, y el factor que salió después de
+        sumar esa variable. Ese factor intermedio todavía no es la
+        distribución normalizada: la normalización se aplica al final.
+\end{enumerate}
+
+La masa de evidencia \(P(E)\) es el peso de las observaciones antes de esa
+normalización. Si \(\psi_{Q}\) es el producto de los factores que quedan
+cuando ya no hay variables ocultas, entonces
+\[
+  P(E)=\sum \psi_{Q}, \qquad \alpha=\frac{1}{P(E)},
+\]
+y la posterior del panel es \(\alpha\,\psi_{Q}\). El panel muestra directamente
+\(\alpha\,\psi_{Q}\), a cuatro decimales. \(P(E)\) y \(\alpha\) se recuperan
+en el desarrollo analítico de cada ejemplo de la sección~\ref{sec:ejemplos}:
+ahí la suma del factor final, antes de dividir, es \(P(E)\). Una evidencia
+imposible deja \(P(E)=0\) y el servidor no devuelve posterior.
+
+Si la red cambia después del cálculo, o si los selectores ya no coinciden con
+la consulta que produjo el resultado, un aviso ámbar lo señala. Hay que
+pulsar de nuevo \textbf{Ejecutar inferencia} para obtener la distribución de
+la red y la pregunta actuales.
+
+\section{Ejemplos de uso y validación experimental}
+\label{sec:ejemplos}
+
+Esta sección recorre cinco redes de tamaños distintos: \(3\), \(4\), \(5\),
+\(6\) y \(10\) nodos. Cada caso se abre con \textbf{Cargar}, se consulta en
+la pestaña \textbf{Inferencia} y se contrasta, a cuatro decimales, con el
+desarrollo analítico de eliminación de variables. El error absoluto de esa
+comparación es \(0{,}0000\) en los cinco casos: la interfaz y el desarrollo
+usan las mismas CPT, el mismo orden \texttt{min-degree} y la misma
+normalización.
+
+\begin{table}[H]
+  \centering
+  \caption{Consultas de referencia y posterior a cuatro decimales.}
+  \label{tab:resumen}
+  \small
+  \begin{tabular}{@{}clll@{}}
+    \toprule
+    Nodos & Consulta & Estado & Probabilidad \\
+    \midrule
+    3  & \(P(\text{Lluvia}\mid\text{CespedMojado}=\text{Sí})\)
+       & Sí / No & 0.7163 / 0.2837 \\
+    4  & \(P(\text{Robo}\mid\text{LlamadaVecinos}=\text{Sí})\)
+       & Sí / No & 0.0163 / 0.9837 \\
+    5  & \(P(\text{Contratacion}\mid\text{ExamenAprobado}=\text{Sí})\)
+       & Sí / No & 0.7802 / 0.2198 \\
+    6  & \(P(\text{Diagnostico}\mid\text{Contagio}=\text{Sí})\)
+       & Sí / No & 0.6156 / 0.3844 \\
+    10 & \(P(\text{ResilienciaProtocolo}\mid\text{RuidoTermico}=\text{Alto})\)
+       & Robusto / Frágil & 0.6964 / 0.3036 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+En cada ejemplo las tres capturas muestran, en este orden, la topología
+cargada, la consulta con la evidencia ya elegida y el posterior que devolvió
+la interfaz. El desarrollo que sigue es el de los factores: tablas
+condicionales, reducción por la evidencia, cada producto y cada suma, y la
+normalización final.
+
+\subsection*{Procedimiento común}
+\phantomsection
+\addcontentsline{toc}{subsection}{Procedimiento común}
+
+\begin{enumerate}
+  \item Ejecuta \texttt{iniciar\_bayeslab.bat} (Windows) o
+        \texttt{./iniciar\_bayeslab.sh} (Linux/macOS) y abre
+        \url{http://127.0.0.1:8000} en el navegador.
+  \item Pulsa \textbf{Cargar} y abre el JSON del ejemplo.
+  \item Abre la pestaña \textbf{Inferencia}.
+  \item Marca la variable de consulta y elige el estado de evidencia que
+        indica el ejemplo. El resto de los menús queda en «Sin evidencia».
+  \item Pulsa \textbf{Ejecutar inferencia}.
+  \item Compara los cuatro decimales del panel con la tabla del ejemplo. El
+        orden de eliminación del panel debe coincidir con el del desarrollo.
+\end{enumerate}
+
+\subsection{Ejemplo 1 --- Red de 3 nodos (Aspersor)}
+\label{sec:ej-3}
+
+Archivo: \texttt{data/test\_networks/red\_01\_aspersor\_3.json}.
+
+Lluvia y Rociador son causas que no se condicionan entre sí; ambas son padres
+de CespedMojado. Las tres variables tienen estados \texttt{Sí} y \texttt{No}.
+Las prior son \(P(\text{Lluvia}=\text{Sí})=0{,}2\) y
+\(P(\text{Rociador}=\text{Sí})=0{,}1\). El césped está mojado con
+probabilidad \(0{,}99\) si ambos padres están en \texttt{Sí}, \(0{,}90\) si
+solo uno lo está y \(0\) si ninguno lo está.
+
+La consulta de referencia es
+\[
+  P(\text{Lluvia} \mid \text{CespedMojado}=\text{Sí}).
+\]
+En la interfaz: marca \texttt{Lluvia} como variable de consulta y pon la
+evidencia de \texttt{CespedMojado} en \texttt{Sí}. La única variable oculta
+es Rociador. El menú \textbf{Ejemplo} llamado «Aspersor clásico» es otra red;
+para esta cifra hay que cargar el JSON.
+
+\captura{ejemplos/3_nodos/01_red_topologia.png}{Topología del aspersor en BayesLab: Lluvia y Rociador convergen en CespedMojado.}{fig:e3-topo}
+
+\captura{ejemplos/3_nodos/02_inferencia_evidencia.png}{Consulta \(P(\text{Lluvia}\mid\text{CespedMojado}=\text{Sí})\) con la evidencia ya asignada.}{fig:e3-inf}
+
+\captura{ejemplos/3_nodos/03_resultado_final.png}{Posterior de Lluvia y orden de eliminación en la interfaz.}{fig:e3-res}
+
+\begin{pasosve}
+\input{pasos_ve_3_nodos.tex}
+
+\leermasa
+
+\begin{table}[H]
+  \centering
+  \caption{Posterior de Lluvia: desarrollo analítico y GUI de BayesLab.}
+  \label{tab:cmp-3}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Estado & Analítico & GUI BayesLab & Error absoluto \\
+    \midrule
+    Sí & 0.7163 & 0.7163 & 0.0000 \\
+    No & 0.2837 & 0.2837 & 0.0000 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\end{pasosve}
+
+El valor exacto de esta posterior es \(101/141\) para \texttt{Sí} y
+\(40/141\) para \texttt{No}. A cuatro decimales, el panel y el desarrollo
+muestran \(0{,}7163\) y \(0{,}2837\).
+
+\subsection{Ejemplo 2 --- Red de 4 nodos (Alarma)}
+\label{sec:ej-4}
+
+Archivo: \texttt{data/test\_networks/red\_02\_alarma\_4.json}.
+
+Un robo y un terremoto pueden disparar la alarma, y la alarma puede provocar
+la llamada de los vecinos. Los cuatro nodos usan \texttt{Sí} y \texttt{No}.
+Las aristas son \texttt{Robo} \(\rightarrow\) \texttt{Alarma},
+\texttt{Terremoto} \(\rightarrow\) \texttt{Alarma} y
+\texttt{Alarma} \(\rightarrow\) \texttt{LlamadaVecinos}.
+
+Las prior siguen el ejemplo clásico de la alarma:
+\(P(\text{Robo}=\text{Sí})=0{,}001\) y
+\(P(\text{Terremoto}=\text{Sí})=0{,}002\). La llamada ocurre con probabilidad
+alta cuando la alarma está en \texttt{Sí} y con una probabilidad pequeña
+cuando está en \texttt{No}.
+
+La consulta de referencia es
+\[
+  P(\text{Robo} \mid \text{LlamadaVecinos}=\text{Sí}).
+\]
+Marca \texttt{Robo} y pon la evidencia de \texttt{LlamadaVecinos} en
+\texttt{Sí}. Las variables ocultas son Terremoto y Alarma.
+
+\captura{ejemplos/4_nodos/01_red_topologia.png}{Topología de la alarma: Robo y Terremoto convergen en Alarma, y Alarma apunta a LlamadaVecinos.}{fig:e4-topo}
+
+\captura{ejemplos/4_nodos/02_inferencia_evidencia.png}{Consulta \(P(\text{Robo}\mid\text{LlamadaVecinos}=\text{Sí})\) con la evidencia ya asignada.}{fig:e4-inf}
+
+\captura{ejemplos/4_nodos/03_resultado_final.png}{Posterior de Robo y orden de eliminación en la interfaz.}{fig:e4-res}
+
+\begin{pasosve}
+\input{pasos_ve_4_nodos.tex}
+
+\leermasa
+
+\begin{table}[H]
+  \centering
+  \caption{Posterior de Robo: desarrollo analítico y GUI de BayesLab.}
+  \label{tab:cmp-4}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Estado & Analítico & GUI BayesLab & Error absoluto \\
+    \midrule
+    Sí & 0.0163 & 0.0163 & 0.0000 \\
+    No & 0.9837 & 0.9837 & 0.0000 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\end{pasosve}
+
+A cuatro decimales el panel muestra \(0{,}0163\) para \texttt{Sí} y
+\(0{,}9837\) para \texttt{No}. La llamada de los vecinos apenas mueve la
+prior del robo: la posterior de \texttt{Sí} sigue siendo pequeña porque el
+robo es un suceso raro y la alarma también puede deberse al terremoto o a
+una falsa alarma.
+
+\subsection{Ejemplo 3 --- Red de 5 nodos (Contratación)}
+\label{sec:ej-5}
+
+Archivo: \texttt{data/test\_networks/red\_03\_contratacion\_5.json}.
+
+El estudio previo influye en el examen y en el estrés laboral. La
+contratación depende del examen, del estrés y de las referencias. Todos los
+estados son \texttt{Sí} y \texttt{No}. Las aristas son:
+
+\begin{itemize}
+  \item \texttt{EstudioPrevio} \(\rightarrow\) \texttt{ExamenAprobado};
+  \item \texttt{EstudioPrevio} \(\rightarrow\) \texttt{EstresLaboral};
+  \item \texttt{ExamenAprobado} \(\rightarrow\) \texttt{Contratacion};
+  \item \texttt{EstresLaboral} \(\rightarrow\) \texttt{Contratacion};
+  \item \texttt{Referencias} \(\rightarrow\) \texttt{Contratacion}.
+\end{itemize}
+
+La consulta de referencia es
+\[
+  P(\text{Contratacion} \mid \text{ExamenAprobado}=\text{Sí}).
+\]
+Marca \texttt{Contratacion} y pon la evidencia de \texttt{ExamenAprobado} en
+\texttt{Sí}. Quedan ocultas EstudioPrevio, Referencias y EstresLaboral.
+
+\captura{ejemplos/5_nodos/01_red_topologia.png}{Topología de contratación: el examen, el estrés y las referencias convergen en Contratacion.}{fig:e5-topo}
+
+\captura{ejemplos/5_nodos/02_inferencia_evidencia.png}{Consulta \(P(\text{Contratacion}\mid\text{ExamenAprobado}=\text{Sí})\) con la evidencia ya asignada.}{fig:e5-inf}
+
+\captura{ejemplos/5_nodos/03_resultado_final.png}{Posterior de Contratacion y orden de eliminación en la interfaz.}{fig:e5-res}
+
+\begin{pasosve}
+\input{pasos_ve_5_nodos.tex}
+
+\leermasa
+
+\begin{table}[H]
+  \centering
+  \caption{Posterior de Contratacion: desarrollo analítico y GUI de BayesLab.}
+  \label{tab:cmp-5}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Estado & Analítico & GUI BayesLab & Error absoluto \\
+    \midrule
+    Sí & 0.7802 & 0.7802 & 0.0000 \\
+    No & 0.2198 & 0.2198 & 0.0000 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\end{pasosve}
+
+Saber que el examen está aprobado sube la probabilidad de contratación hasta
+\(0{,}7802\). El \(0{,}2198\) restante es la masa de los casos en los que,
+aun con el examen en \texttt{Sí}, el estrés y las referencias mantienen a
+\texttt{Contratacion} en \texttt{No}.
+
+\subsection{Ejemplo 4 --- Red de 6 nodos (Diagnóstico)}
+\label{sec:ej-6}
+
+Archivo: \texttt{data/test\_networks/red\_04\_diagnostico\_6.json}.
+
+Un contagio se bifurca en una infección viral y una bacteriana. La viral
+produce fiebre y la bacteriana, tos. Fiebre y tos convergen en el
+diagnóstico. Los estados son \texttt{Sí} y \texttt{No}. La forma del DAG es
+\texttt{Contagio} \(\rightarrow\) \texttt{InfeccionViral} \(\rightarrow\)
+\texttt{Fiebre}, \texttt{Contagio} \(\rightarrow\)
+\texttt{InfeccionBacteriana} \(\rightarrow\) \texttt{Tos}, y
+\texttt{Fiebre}, \texttt{Tos} \(\rightarrow\) \texttt{Diagnostico}.
+
+La consulta de referencia es
+\[
+  P(\text{Diagnostico} \mid \text{Contagio}=\text{Sí}).
+\]
+Marca \texttt{Diagnostico} y pon la evidencia de \texttt{Contagio} en
+\texttt{Sí}. El orden recorre las dos infecciones y después los dos síntomas.
+
+\captura{ejemplos/6_nodos/01_red_topologia.png}{Topología de diagnóstico: el contagio se bifurca y fiebre y tos convergen en Diagnostico.}{fig:e6-topo}
+
+\captura{ejemplos/6_nodos/02_inferencia_evidencia.png}{Consulta \(P(\text{Diagnostico}\mid\text{Contagio}=\text{Sí})\) con la evidencia ya asignada.}{fig:e6-inf}
+
+\captura{ejemplos/6_nodos/03_resultado_final.png}{Posterior de Diagnostico y orden de eliminación en la interfaz.}{fig:e6-res}
+
+\begin{pasosve}
+\input{pasos_ve_6_nodos.tex}
+
+\leermasa
+
+\begin{table}[H]
+  \centering
+  \caption{Posterior de Diagnostico: desarrollo analítico y GUI de BayesLab.}
+  \label{tab:cmp-6}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Estado & Analítico & GUI BayesLab & Error absoluto \\
+    \midrule
+    Sí & 0.6156 & 0.6156 & 0.0000 \\
+    No & 0.3844 & 0.3844 & 0.0000 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\end{pasosve}
+
+Condicionar al contagio deja el diagnóstico en \texttt{Sí} con probabilidad
+\(0{,}6156\). El complemento \(0{,}3844\) corresponde a los caminos en los que
+el contagio no produjo la combinación de fiebre y tos que la CPT del
+diagnóstico asocia al estado \texttt{Sí}.
+
+\subsection{Ejemplo 5 --- Red de 10 nodos (Ciberseguridad PQC)}
+\label{sec:ej-10}
+
+Archivo: \texttt{data/test\_networks/red\_06\_ciberseguridad\_10.json}.
+El mismo documento se carga desde el menú \textbf{Ejemplo}, con la etiqueta
+«Ciberseguridad PQC».
+
+La red tiene diez variables binarias y once aristas, así que la conjunta
+completa tendría \(2^{10}=1024\) asignaciones. Hay dos mecanismos que se
+encuentran en el compromiso del cifrado. El primero describe el canal
+cuántico: RuidoTermico condiciona a DecoherenciaCuantica y, junto con ella, a
+TasaErrorTransito; esa tasa y DimensionClave condicionan a FalloValidacion.
+El segundo describe el ataque: ExposicionMitM y AtaqueSideChannel condicionan
+a IntrusionPerimetro. FalloValidacion e IntrusionPerimetro condicionan a
+CompromisoCifrado, y este, junto con DimensionClave, condiciona a
+ResilienciaProtocolo.
+
+La consulta de referencia es
+\[
+  P(\text{ResilienciaProtocolo} \mid \text{RuidoTermico}=\text{Alto}).
+\]
+Marca \texttt{ResilienciaProtocolo} y pon la evidencia de
+\texttt{RuidoTermico} en \texttt{Alto}. Quedan ocho variables ocultas. En el
+JSON y en la interfaz, el estado frágil está escrito \texttt{Fragil}, sin
+acento; en este manual se lee Frágil.
+
+\captura{ejemplos/10_nodos/01_red_topologia.png}{Topología de Ciberseguridad PQC en BayesLab: 10 nodos y 11 aristas.}{fig:e10-topo}
+
+\captura{ejemplos/10_nodos/02_inferencia_evidencia.png}{Consulta \(P(\text{ResilienciaProtocolo}\mid\text{RuidoTermico}=\text{Alto})\) con la evidencia ya asignada.}{fig:e10-inf}
+
+\captura{ejemplos/10_nodos/03_resultado_final.png}{Posterior de ResilienciaProtocolo y orden min-degree en la interfaz.}{fig:e10-res}
+
+\begin{pasosve}
+\input{pasos_ve_10_nodos.tex}
+
+\leermasa
+
+\begin{table}[H]
+  \centering
+  \caption{Posterior de ResilienciaProtocolo: desarrollo analítico y GUI de BayesLab.}
+  \label{tab:cmp-10}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Estado & Analítico & GUI BayesLab & Error absoluto \\
+    \midrule
+    Robusto & 0.6964 & 0.6964 & 0.0000 \\
+    Frágil  & 0.3036 & 0.3036 & 0.0000 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Con ruido térmico alto, el protocolo sigue en Robusto con probabilidad
+\(0{,}6964\) y en Frágil con \(0{,}3036\). El factor más grande de este orden
+tiene \(\VEMaxEntries\) celdas. Enumerar la conjunta recorrería \(1024\)
+asignaciones; ese factor es \(1024/\VEMaxEntries=64\) veces más pequeño. Con
+variables binarias, el coste del paso más caro es proporcional a
+\(2^{\VEInducedWidth+1}=\VEMaxEntries\), no a \(2^{10}\).
+\end{pasosve}
+
+\end{document}

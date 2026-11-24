@@ -1,0 +1,368 @@
+{
+  "nodes": [
+    {
+      "name": "S1",
+      "states": [
+        "Alerta",
+        "Normal"
+      ],
+      "position": {
+        "x": 200.0,
+        "y": 20.0
+      }
+    },
+    {
+      "name": "S2",
+      "states": [
+        "Alerta",
+        "Normal"
+      ],
+      "position": {
+        "x": 60.0,
+        "y": 130.0
+      }
+    },
+    {
+      "name": "S3",
+      "states": [
+        "Alerta",
+        "Normal"
+      ],
+      "position": {
+        "x": 340.0,
+        "y": 130.0
+      }
+    },
+    {
+      "name": "S4",
+      "states": [
+        "Alerta",
+        "Normal"
+      ],
+      "position": {
+        "x": 200.0,
+        "y": 240.0
+      }
+    },
+    {
+      "name": "S5",
+      "states": [
+        "Alerta",
+        "Normal"
+      ],
+      "position": {
+        "x": 60.0,
+        "y": 350.0
+      }
+    },
+    {
+      "name": "S6",
+      "states": [
+        "Alerta",
+        "Normal"
+      ],
+      "position": {
+        "x": 340.0,
+        "y": 350.0
+      }
+    },
+    {
+      "name": "S7",
+      "states": [
+        "Alerta",
+        "Normal"
+      ],
+      "position": {
+        "x": 200.0,
+        "y": 460.0
+      }
+    },
+    {
+      "name": "S8",
+      "states": [
+        "Alerta",
+        "Normal"
+      ],
+      "position": {
+        "x": 60.0,
+        "y": 570.0
+      }
+    },
+    {
+      "name": "S9",
+      "states": [
+        "Alerta",
+        "Normal"
+      ],
+      "position": {
+        "x": 340.0,
+        "y": 570.0
+      }
+    },
+    {
+      "name": "S10",
+      "states": [
+        "Alerta",
+        "Normal"
+      ],
+      "position": {
+        "x": 200.0,
+        "y": 680.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "parent": "S1",
+      "child": "S2"
+    },
+    {
+      "parent": "S1",
+      "child": "S3"
+    },
+    {
+      "parent": "S2",
+      "child": "S4"
+    },
+    {
+      "parent": "S3",
+      "child": "S4"
+    },
+    {
+      "parent": "S4",
+      "child": "S5"
+    },
+    {
+      "parent": "S4",
+      "child": "S6"
+    },
+    {
+      "parent": "S5",
+      "child": "S7"
+    },
+    {
+      "parent": "S6",
+      "child": "S7"
+    },
+    {
+      "parent": "S7",
+      "child": "S8"
+    },
+    {
+      "parent": "S7",
+      "child": "S9"
+    },
+    {
+      "parent": "S8",
+      "child": "S10"
+    },
+    {
+      "parent": "S9",
+      "child": "S10"
+    }
+  ],
+  "cpts": [
+    {
+      "node": "S1",
+      "variables": [
+        "S1"
+      ],
+      "values": [
+        0.25,
+        0.75
+      ]
+    },
+    {
+      "node": "S2",
+      "variables": [
+        "S1",
+        "S2"
+      ],
+      "values": [
+        [
+          0.85,
+          0.15
+        ],
+        [
+          0.1,
+          0.9
+        ]
+      ]
+    },
+    {
+      "node": "S3",
+      "variables": [
+        "S1",
+        "S3"
+      ],
+      "values": [
+        [
+          0.75,
+          0.25
+        ],
+        [
+          0.08,
+          0.92
+        ]
+      ]
+    },
+    {
+      "node": "S4",
+      "variables": [
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "values": [
+        [
+          [
+            0.95,
+            0.05
+          ],
+          [
+            0.72,
+            0.28
+          ]
+        ],
+        [
+          [
+            0.68,
+            0.32
+          ],
+          [
+            0.04,
+            0.96
+          ]
+        ]
+      ]
+    },
+    {
+      "node": "S5",
+      "variables": [
+        "S4",
+        "S5"
+      ],
+      "values": [
+        [
+          0.8,
+          0.2
+        ],
+        [
+          0.12,
+          0.88
+        ]
+      ]
+    },
+    {
+      "node": "S6",
+      "variables": [
+        "S4",
+        "S6"
+      ],
+      "values": [
+        [
+          0.7,
+          0.3
+        ],
+        [
+          0.15,
+          0.85
+        ]
+      ]
+    },
+    {
+      "node": "S7",
+      "variables": [
+        "S5",
+        "S6",
+        "S7"
+      ],
+      "values": [
+        [
+          [
+            0.93,
+            0.07
+          ],
+          [
+            0.7,
+            0.3
+          ]
+        ],
+        [
+          [
+            0.66,
+            0.34
+          ],
+          [
+            0.05,
+            0.95
+          ]
+        ]
+      ]
+    },
+    {
+      "node": "S8",
+      "variables": [
+        "S7",
+        "S8"
+      ],
+      "values": [
+        [
+          0.88,
+          0.12
+        ],
+        [
+          0.1,
+          0.9
+        ]
+      ]
+    },
+    {
+      "node": "S9",
+      "variables": [
+        "S7",
+        "S9"
+      ],
+      "values": [
+        [
+          0.78,
+          0.22
+        ],
+        [
+          0.12,
+          0.88
+        ]
+      ]
+    },
+    {
+      "node": "S10",
+      "variables": [
+        "S8",
+        "S9",
+        "S10"
+      ],
+      "values": [
+        [
+          [
+            0.97,
+            0.03
+          ],
+          [
+            0.74,
+            0.26
+          ]
+        ],
+        [
+          [
+            0.69,
+            0.31
+          ],
+          [
+            0.03,
+            0.97
+          ]
+        ]
+      ]
+    }
+  ]
+}

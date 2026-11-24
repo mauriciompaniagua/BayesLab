@@ -1,0 +1,206 @@
+{
+  "nodes": [
+    {
+      "name": "Contagio",
+      "states": [
+        "Sí",
+        "No"
+      ],
+      "position": {
+        "x": 200.0,
+        "y": 20.0
+      }
+    },
+    {
+      "name": "InfeccionViral",
+      "states": [
+        "Sí",
+        "No"
+      ],
+      "position": {
+        "x": 40.0,
+        "y": 160.0
+      }
+    },
+    {
+      "name": "InfeccionBacteriana",
+      "states": [
+        "Sí",
+        "No"
+      ],
+      "position": {
+        "x": 360.0,
+        "y": 160.0
+      }
+    },
+    {
+      "name": "Fiebre",
+      "states": [
+        "Sí",
+        "No"
+      ],
+      "position": {
+        "x": 40.0,
+        "y": 300.0
+      }
+    },
+    {
+      "name": "Tos",
+      "states": [
+        "Sí",
+        "No"
+      ],
+      "position": {
+        "x": 360.0,
+        "y": 300.0
+      }
+    },
+    {
+      "name": "Diagnostico",
+      "states": [
+        "Sí",
+        "No"
+      ],
+      "position": {
+        "x": 200.0,
+        "y": 460.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "parent": "Contagio",
+      "child": "InfeccionViral"
+    },
+    {
+      "parent": "Contagio",
+      "child": "InfeccionBacteriana"
+    },
+    {
+      "parent": "InfeccionViral",
+      "child": "Fiebre"
+    },
+    {
+      "parent": "InfeccionBacteriana",
+      "child": "Tos"
+    },
+    {
+      "parent": "Fiebre",
+      "child": "Diagnostico"
+    },
+    {
+      "parent": "Tos",
+      "child": "Diagnostico"
+    }
+  ],
+  "cpts": [
+    {
+      "node": "Contagio",
+      "variables": [
+        "Contagio"
+      ],
+      "values": [
+        0.15,
+        0.85
+      ]
+    },
+    {
+      "node": "InfeccionViral",
+      "variables": [
+        "Contagio",
+        "InfeccionViral"
+      ],
+      "values": [
+        [
+          0.8,
+          0.2
+        ],
+        [
+          0.05,
+          0.95
+        ]
+      ]
+    },
+    {
+      "node": "InfeccionBacteriana",
+      "variables": [
+        "Contagio",
+        "InfeccionBacteriana"
+      ],
+      "values": [
+        [
+          0.3,
+          0.7
+        ],
+        [
+          0.1,
+          0.9
+        ]
+      ]
+    },
+    {
+      "node": "Fiebre",
+      "variables": [
+        "InfeccionViral",
+        "Fiebre"
+      ],
+      "values": [
+        [
+          0.9,
+          0.1
+        ],
+        [
+          0.15,
+          0.85
+        ]
+      ]
+    },
+    {
+      "node": "Tos",
+      "variables": [
+        "InfeccionBacteriana",
+        "Tos"
+      ],
+      "values": [
+        [
+          0.85,
+          0.15
+        ],
+        [
+          0.2,
+          0.8
+        ]
+      ]
+    },
+    {
+      "node": "Diagnostico",
+      "variables": [
+        "Fiebre",
+        "Tos",
+        "Diagnostico"
+      ],
+      "values": [
+        [
+          [
+            0.95,
+            0.05
+          ],
+          [
+            0.6,
+            0.4
+          ]
+        ],
+        [
+          [
+            0.55,
+            0.45
+          ],
+          [
+            0.05,
+            0.95
+          ]
+        ]
+      ]
+    }
+  ]
+}

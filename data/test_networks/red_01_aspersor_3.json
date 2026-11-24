@@ -1,0 +1,99 @@
+{
+  "nodes": [
+    {
+      "name": "Lluvia",
+      "states": [
+        "Sí",
+        "No"
+      ],
+      "position": {
+        "x": 200.0,
+        "y": 40.0
+      }
+    },
+    {
+      "name": "Rociador",
+      "states": [
+        "Sí",
+        "No"
+      ],
+      "position": {
+        "x": 40.0,
+        "y": 40.0
+      }
+    },
+    {
+      "name": "CespedMojado",
+      "states": [
+        "Sí",
+        "No"
+      ],
+      "position": {
+        "x": 120.0,
+        "y": 220.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "parent": "Lluvia",
+      "child": "CespedMojado"
+    },
+    {
+      "parent": "Rociador",
+      "child": "CespedMojado"
+    }
+  ],
+  "cpts": [
+    {
+      "node": "Lluvia",
+      "variables": [
+        "Lluvia"
+      ],
+      "values": [
+        0.2,
+        0.8
+      ]
+    },
+    {
+      "node": "Rociador",
+      "variables": [
+        "Rociador"
+      ],
+      "values": [
+        0.1,
+        0.9
+      ]
+    },
+    {
+      "node": "CespedMojado",
+      "variables": [
+        "Lluvia",
+        "Rociador",
+        "CespedMojado"
+      ],
+      "values": [
+        [
+          [
+            0.99,
+            0.01
+          ],
+          [
+            0.9,
+            0.1
+          ]
+        ],
+        [
+          [
+            0.9,
+            0.1
+          ],
+          [
+            0.0,
+            1.0
+          ]
+        ]
+      ]
+    }
+  ]
+}

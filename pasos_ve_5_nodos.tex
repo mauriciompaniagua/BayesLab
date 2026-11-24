@@ -1,0 +1,281 @@
+\subsection{Nodos y aristas}
+La red tiene cinco variables binarias y cinco dependencias dirigidas. EstudioPrevio condiciona a ExamenAprobado y a EstresLaboral. ExamenAprobado, EstresLaboral y Referencias condicionan a Contratacion.
+\begin{table}[H]
+\centering
+\caption{Variables de la red Contratación.}
+\small
+\begin{tabular}{@{}llp{0.42\textwidth}@{}}
+\toprule
+Variable & Estados & Padres \\
+\midrule
+EstudioPrevio & Sí, No & --- \\
+ExamenAprobado & Sí, No & EstudioPrevio \\
+EstresLaboral & Sí, No & EstudioPrevio \\
+Referencias & Sí, No & --- \\
+Contratacion & Sí, No & ExamenAprobado, EstresLaboral, Referencias \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering
+\caption{Aristas del DAG.}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Padre & Hijo \\
+\midrule
+EstudioPrevio & ExamenAprobado \\
+EstudioPrevio & EstresLaboral \\
+ExamenAprobado & Contratacion \\
+EstresLaboral & Contratacion \\
+Referencias & Contratacion \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsection{Tablas de probabilidad condicional}
+Cada nodo aporta un factor inicial $\phi_X = P(X \mid \mathrm{Pa}(X))$. Las filas de cada CPT suman 1.
+\begin{table}[H]
+\centering
+\caption{CPT de EstudioPrevio: $\phi_{\text{EstudioPrevio}} = P(\text{EstudioPrevio} \mid \emptyset)$. Cada columna es un estado de EstudioPrevio.}
+\small
+\begin{tabular}{@{}p{0.56\textwidth}rrr@{}}
+\toprule
+Fila & $\text{Sí}$ & $\text{No}$ & Suma \\
+\midrule
+\raggedright $\emptyset$ & 0.6000 & 0.4000 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering
+\caption{CPT de ExamenAprobado: $\phi_{\text{ExamenAprobado}} = P(\text{ExamenAprobado} \mid \text{EstudioPrevio})$. Cada columna es un estado de ExamenAprobado.}
+\small
+\begin{tabular}{@{}p{0.56\textwidth}rrr@{}}
+\toprule
+Padres & $\text{Sí}$ & $\text{No}$ & Suma \\
+\midrule
+\raggedright $\text{EstudioPrevio}=\text{Sí}$ & 0.8000 & 0.2000 & 1.0000 \\
+\raggedright $\text{EstudioPrevio}=\text{No}$ & 0.3000 & 0.7000 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering
+\caption{CPT de EstresLaboral: $\phi_{\text{EstresLaboral}} = P(\text{EstresLaboral} \mid \text{EstudioPrevio})$. Cada columna es un estado de EstresLaboral.}
+\small
+\begin{tabular}{@{}p{0.56\textwidth}rrr@{}}
+\toprule
+Padres & $\text{Sí}$ & $\text{No}$ & Suma \\
+\midrule
+\raggedright $\text{EstudioPrevio}=\text{Sí}$ & 0.2500 & 0.7500 & 1.0000 \\
+\raggedright $\text{EstudioPrevio}=\text{No}$ & 0.5500 & 0.4500 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering
+\caption{CPT de Referencias: $\phi_{\text{Referencias}} = P(\text{Referencias} \mid \emptyset)$. Cada columna es un estado de Referencias.}
+\small
+\begin{tabular}{@{}p{0.56\textwidth}rrr@{}}
+\toprule
+Fila & $\text{Sí}$ & $\text{No}$ & Suma \\
+\midrule
+\raggedright $\emptyset$ & 0.5000 & 0.5000 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering
+\caption{CPT de Contratacion: $\phi_{\text{Contratacion}} = P(\text{Contratacion} \mid \text{ExamenAprobado}, \text{EstresLaboral}, \text{Referencias})$. Cada columna es un estado de Contratacion.}
+\small
+\begin{tabular}{@{}p{0.56\textwidth}rrr@{}}
+\toprule
+Padres & $\text{Sí}$ & $\text{No}$ & Suma \\
+\midrule
+\raggedright $\text{ExamenAprobado}=\text{Sí}, \text{EstresLaboral}=\text{Sí}, \text{Referencias}=\text{Sí}$ & 0.7000 & 0.3000 & 1.0000 \\
+\raggedright $\text{ExamenAprobado}=\text{Sí}, \text{EstresLaboral}=\text{Sí}, \text{Referencias}=\text{No}$ & 0.5500 & 0.4500 & 1.0000 \\
+\raggedright $\text{ExamenAprobado}=\text{Sí}, \text{EstresLaboral}=\text{No}, \text{Referencias}=\text{Sí}$ & 0.9000 & 0.1000 & 1.0000 \\
+\raggedright $\text{ExamenAprobado}=\text{Sí}, \text{EstresLaboral}=\text{No}, \text{Referencias}=\text{No}$ & 0.8000 & 0.2000 & 1.0000 \\
+\raggedright $\text{ExamenAprobado}=\text{No}, \text{EstresLaboral}=\text{Sí}, \text{Referencias}=\text{Sí}$ & 0.2500 & 0.7500 & 1.0000 \\
+\raggedright $\text{ExamenAprobado}=\text{No}, \text{EstresLaboral}=\text{Sí}, \text{Referencias}=\text{No}$ & 0.1000 & 0.9000 & 1.0000 \\
+\raggedright $\text{ExamenAprobado}=\text{No}, \text{EstresLaboral}=\text{No}, \text{Referencias}=\text{Sí}$ & 0.4000 & 0.6000 & 1.0000 \\
+\raggedright $\text{ExamenAprobado}=\text{No}, \text{EstresLaboral}=\text{No}, \text{Referencias}=\text{No}$ & 0.2000 & 0.8000 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsection{Evidencia reducida}
+La consulta es $P(\text{Contratacion} \mid \text{ExamenAprobado} = \text{Sí})$. Se observa $E = \{\text{ExamenAprobado} = \text{Sí}\}$. La reducción sustituye cada factor por su corte en ese estado y retira la variable observada del alcance.
+Cambian los dos factores que mencionan ExamenAprobado. Los otros tres factores conservan su tabla.
+\[\phi_{\text{ExamenAprobado}}(\text{EstudioPrevio}) = \phi_{\text{ExamenAprobado}}\big\vert_{\text{ExamenAprobado} = \text{Sí}}\]
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{EstudioPrevio}=\text{Sí}$ & 0.8000 \\
+\raggedright $\text{EstudioPrevio}=\text{No}$ & 0.3000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\[\phi_{\text{Contratacion}}(\text{EstresLaboral}, \text{Referencias}, \text{Contratacion}) = \phi_{\text{Contratacion}}\big\vert_{\text{ExamenAprobado} = \text{Sí}}\]
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{EstresLaboral}=\text{Sí}, \text{Referencias}=\text{Sí}, \text{Contratacion}=\text{Sí}$ & 0.7000 \\
+\raggedright $\text{EstresLaboral}=\text{Sí}, \text{Referencias}=\text{Sí}, \text{Contratacion}=\text{No}$ & 0.3000 \\
+\raggedright $\text{EstresLaboral}=\text{Sí}, \text{Referencias}=\text{No}, \text{Contratacion}=\text{Sí}$ & 0.5500 \\
+\raggedright $\text{EstresLaboral}=\text{Sí}, \text{Referencias}=\text{No}, \text{Contratacion}=\text{No}$ & 0.4500 \\
+\raggedright $\text{EstresLaboral}=\text{No}, \text{Referencias}=\text{Sí}, \text{Contratacion}=\text{Sí}$ & 0.9000 \\
+\raggedright $\text{EstresLaboral}=\text{No}, \text{Referencias}=\text{Sí}, \text{Contratacion}=\text{No}$ & 0.1000 \\
+\raggedright $\text{EstresLaboral}=\text{No}, \text{Referencias}=\text{No}, \text{Contratacion}=\text{Sí}$ & 0.8000 \\
+\raggedright $\text{EstresLaboral}=\text{No}, \text{Referencias}=\text{No}, \text{Contratacion}=\text{No}$ & 0.2000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsection{Orden de eliminación}
+Las variables ocultas son las tres que no están en la consulta ni en la evidencia. El orden es el min-degree greedy del motor, el mismo que muestra la interfaz:
+\begin{align*}
+& \text{EstudioPrevio} \to \text{EstresLaboral} \to \text{Referencias}.
+\end{align*}
+\subsubsection{Paso 1: eliminar EstudioPrevio}
+Entran 3 factores que contienen EstudioPrevio. Su producto es $\psi_{1}$ y la suma sobre EstudioPrevio es $\tau_{1}$.
+\[\psi_{1} = \phi_{\text{EstudioPrevio}} \cdot \phi_{\text{ExamenAprobado}} \cdot \phi_{\text{EstresLaboral}}.\]
+El alcance de $\psi_{1}$ es $(\text{EstudioPrevio}, \text{EstresLaboral})$, con 4 celdas.
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{EstudioPrevio}=\text{Sí}, \text{EstresLaboral}=\text{Sí}$ & 0.1200 \\
+\raggedright $\text{EstudioPrevio}=\text{Sí}, \text{EstresLaboral}=\text{No}$ & 0.3600 \\
+\raggedright $\text{EstudioPrevio}=\text{No}, \text{EstresLaboral}=\text{Sí}$ & 0.0660 \\
+\raggedright $\text{EstudioPrevio}=\text{No}, \text{EstresLaboral}=\text{No}$ & 0.0540 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\[\tau_{1}(\text{EstresLaboral}) = \sum_{\text{EstudioPrevio}} \psi_{1}.\]
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{EstresLaboral}=\text{Sí}$ & 0.1860 \\
+\raggedright $\text{EstresLaboral}=\text{No}$ & 0.4140 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsubsection{Paso 2: eliminar EstresLaboral}
+Entran 2 factores que contienen EstresLaboral. Su producto es $\psi_{2}$ y la suma sobre EstresLaboral es $\tau_{2}$.
+\[\psi_{2} = \phi_{\text{Contratacion}} \cdot \tau_{1}.\]
+El alcance de $\psi_{2}$ es $(\text{EstresLaboral}, \text{Referencias}, \text{Contratacion})$, con 8 celdas.
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{EstresLaboral}=\text{Sí}, \text{Referencias}=\text{Sí}, \text{Contratacion}=\text{Sí}$ & 0.1302 \\
+\raggedright $\text{EstresLaboral}=\text{Sí}, \text{Referencias}=\text{Sí}, \text{Contratacion}=\text{No}$ & 0.0558 \\
+\raggedright $\text{EstresLaboral}=\text{Sí}, \text{Referencias}=\text{No}, \text{Contratacion}=\text{Sí}$ & 0.1023 \\
+\raggedright $\text{EstresLaboral}=\text{Sí}, \text{Referencias}=\text{No}, \text{Contratacion}=\text{No}$ & 0.0837 \\
+\raggedright $\text{EstresLaboral}=\text{No}, \text{Referencias}=\text{Sí}, \text{Contratacion}=\text{Sí}$ & 0.3726 \\
+\raggedright $\text{EstresLaboral}=\text{No}, \text{Referencias}=\text{Sí}, \text{Contratacion}=\text{No}$ & 0.0414 \\
+\raggedright $\text{EstresLaboral}=\text{No}, \text{Referencias}=\text{No}, \text{Contratacion}=\text{Sí}$ & 0.3312 \\
+\raggedright $\text{EstresLaboral}=\text{No}, \text{Referencias}=\text{No}, \text{Contratacion}=\text{No}$ & 0.0828 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\[\tau_{2}(\text{Referencias}, \text{Contratacion}) = \sum_{\text{EstresLaboral}} \psi_{2}.\]
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{Referencias}=\text{Sí}, \text{Contratacion}=\text{Sí}$ & 0.5028 \\
+\raggedright $\text{Referencias}=\text{Sí}, \text{Contratacion}=\text{No}$ & 0.0972 \\
+\raggedright $\text{Referencias}=\text{No}, \text{Contratacion}=\text{Sí}$ & 0.4335 \\
+\raggedright $\text{Referencias}=\text{No}, \text{Contratacion}=\text{No}$ & 0.1665 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsubsection{Paso 3: eliminar Referencias}
+Entran 2 factores que contienen Referencias. Su producto es $\psi_{3}$ y la suma sobre Referencias es $\tau_{3}$.
+\[\psi_{3} = \phi_{\text{Referencias}} \cdot \tau_{2}.\]
+El alcance de $\psi_{3}$ es $(\text{Referencias}, \text{Contratacion})$, con 4 celdas.
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{Referencias}=\text{Sí}, \text{Contratacion}=\text{Sí}$ & 0.2514 \\
+\raggedright $\text{Referencias}=\text{Sí}, \text{Contratacion}=\text{No}$ & 0.0486 \\
+\raggedright $\text{Referencias}=\text{No}, \text{Contratacion}=\text{Sí}$ & 0.2167 \\
+\raggedright $\text{Referencias}=\text{No}, \text{Contratacion}=\text{No}$ & 0.0832 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\[\tau_{3}(\text{Contratacion}) = \sum_{\text{Referencias}} \psi_{3}.\]
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{Contratacion}=\text{Sí}$ & 0.4681 \\
+\raggedright $\text{Contratacion}=\text{No}$ & 0.1318 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\subsection{Producto final y normalización}
+Tras eliminar las tres variables ocultas, el producto de los factores restantes está definido solo sobre Contratacion. Su masa es $P(E)$.
+\[\psi_{Q} = \tau_{3}.\]
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.74\textwidth}r@{}}
+\toprule
+Asignación & Valor \\
+\midrule
+\raggedright $\text{Contratacion}=\text{Sí}$ & 0.4681 \\
+\raggedright $\text{Contratacion}=\text{No}$ & 0.1318 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\[P(E) = \sum_{\text{Contratacion}} \psi_{Q} = 0.600000, \qquad \alpha = \frac{1}{P(E)} = 1.666667.\]
+La distribución normalizada es $\alpha \psi_{Q}$. Redondeada a 4 decimales, como en la interfaz:
+\begin{table}[H]
+\centering
+\caption{Posterior analítico $P(\text{Contratacion}\mid E)$.}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Estado & Probabilidad \\
+\midrule
+Sí & 0.7802 \\
+No & 0.2198 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{align*}
+P(\text{Contratacion}=\text{Sí}\mid E) &= 0.7802, \\
+P(\text{Contratacion}=\text{No}\mid E) &= 0.2198.
+\end{align*}
+\newcommand{\VEInducedWidth}{2}
+\newcommand{\VEMaxScope}{3}
+\newcommand{\VEMaxEntries}{8}
+\newcommand{\VEEvidenceProb}{0.600000}
+\newcommand{\VEAlpha}{1.666667}
