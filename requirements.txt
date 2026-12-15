@@ -5,3 +5,5 @@ numpy==2.2.6
 networkx==3.4.2
 pytest==9.1.1
 requests==2.34.2
+starlette==1.7.0
+httpx2==2.14.0
