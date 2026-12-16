@@ -132,10 +132,10 @@
     Integrantes  & Mauricio Miguel Paniagua Ramírez \\[0.12em]
                  & Carlos Ivan Martinez Nava \\[0.12em]
                  & \textcolor{red}{Josue Antonio Flores Cruz (Baja de la carrera)} \\[0.32em]
-    Fecha        & Noviembre de 2026 \\
+    Fecha        & Diciembre de 2026 \\
   \end{tabular}
   \vfill
-  {\large Noviembre de 2026\par}
+  {\large Diciembre de 2026\par}
   \vspace*{0.35cm}
 \end{titlepage}
 \hypersetup{pageanchor=true}
@@ -160,11 +160,12 @@ Construir un sistema gráfico, de tres a diez variables discretas, que modele un
   \item El modelo admite redes de \(3\) a \(10\) nodos, inclusive. \texttt{BayesianNetwork.MIN\_NODES} y \texttt{MAX\_NODES} fijan ese intervalo, y \texttt{add\_node} rechaza el nodo número \(11\).
   \item Toda arista se comprueba contra el DAG. El cliente recorre el grafo con una búsqueda en profundidad de tres colores antes de aceptar el enlace. El servidor inserta la arista, pide a NetworkX la prueba de aciclicidad y, si aparece un ciclo, retira la arista y responde con error.
   \item La inferencia es exacta y no está precalculada. \texttt{POST /api/infer} copia las CPT de la petición, las reduce con la evidencia, elimina las variables ocultas y normaliza el factor restante. No existe una tabla conjunta almacenada de antemano.
-  \item La red se persiste en JSON y vuelve a cargarse con las mismas validaciones de tamaño, aciclicidad y probabilidad.
+  \item La red se persiste en JSON y vuelve a cargarse con las mismas validaciones de tamaño, aciclicidad y probabilidad. El guardado conserva el orden de los padres de cada CPT, y la carga acepta además el formato con lista \texttt{cpts} (sección~\ref{sec:persistencia}).
   \item Cinco redes de \(3\), \(4\), \(5\), \(6\) y \(10\) nodos reproducen, a cuatro decimales, el desarrollo analítico de la misma consulta. El error absoluto de esa comparación es \(0.0000\).
+  \item El mismo servicio resuelve modelos ocultos de Markov discretos con Forward, Viterbi y Baum-Welch, elegidos por el campo \texttt{tipo} de \texttt{POST /api/hmm/solve} (sección~\ref{sec:hmm}).
 \end{enumerate}
 
-Quedan fuera del alcance la inferencia aproximada, las variables continuas y el aprendizaje de parámetros a partir de datos.
+Quedan fuera del alcance la inferencia aproximada, las variables continuas y el aprendizaje de parámetros de las redes bayesianas a partir de datos. El único aprendizaje implementado es el de los modelos ocultos de Markov, por Baum-Welch.
 
 \section{Fundamentos teóricos}
 \label{sec:teoria}
@@ -228,49 +229,48 @@ El motor no construye el producto completo. Opera por factores, en cinco pasos.
 
 \subsection{Heurística min-degree y ancho inducido}
 
-El orden cambia el tamaño de los factores intermedios y no cambia la posterior, siempre que sea una permutación de \(H\). El grafo moral \(G^{m}\) se obtiene al olvidar la dirección de las aristas y al conectar entre sí a los padres de un mismo hijo. Sobre ese grafo no dirigido, min-degree repite lo siguiente: entre las variables de \(H\) que aún no salen, elige la de menor grado actual; a igualdad de grado, elige el nombre; añade aristas de relleno entre los vecinos que siguen en \(H\); y retira el vértice.
+El orden cambia el tamaño de los factores intermedios y no cambia la posterior, siempre que sea una permutación de \(H\). El motor lo elige sobre un \emph{grafo de trabajo} no dirigido \(G^{w}\). Sus nodos son todas las variables que no son evidencia, las de \(H\) y también las de la consulta. Sus aristas salen de las CPT: de cada una se quitan, de su alcance, las variables de evidencia, y las que quedan se unen entre sí de dos en dos. Sobre ese grafo, min-degree repite lo siguiente: entre las variables de \(H\) que aún no salen, elige la de menor grado actual; a igualdad de grado, elige el nombre; conecta entre sí todos sus vecinos, sean ocultos o de consulta; y retira el vértice.
 
-Sea \(\pi=(Z_1,\ldots,Z_{|H|})\) ese orden. El ancho del paso \(i\) es el número de vecinos con los que \(Z_i\) queda ligada al eliminarse. El ancho inducido del orden es el máximo de esos anchos:
+Sea \(\pi=(Z_1,\ldots,Z_{|H|})\) ese orden y \(G_i\) el grafo de trabajo en el instante en que se elige \(Z_i\). El ancho del paso \(i\) es el grado de \(Z_i\) en \(G_i\), es decir, el número de vecinos con los que \(Z_i\) queda ligada al eliminarse. El ancho inducido del orden es el máximo de esos anchos:
 \begin{equation}
-  w(\pi)=\max_{i} \bigl|\mathrm{vecinos\ de\ } Z_i \text{ en el grafo inducido}\bigr|.
+  w(\pi)=\max_{i} \deg_{G_i}(Z_i).
   \label{eq:ancho}
 \end{equation}
-En la implementación medida para esta memoria, \(w(\pi)\) es el número de variables del producto más grande menos uno. Con dominios de cardinalidad \(d\), ese producto tiene a lo más \(d^{\,w(\pi)+1}\) celdas. El \emph{treewidth} del grafo moral es el mínimo de \(w(\pi)\) sobre todos los órdenes. Calcularlo es NP-completo. Min-degree no busca ese mínimo: produce un orden barato cuyo ancho es una cota superior del treewidth. El costo del orden ejecutado queda en
+El alcance de cada factor activo es un clique del grafo de trabajo: lo es el de cada CPT, y el factor que resulta de eliminar \(Z\) queda sobre un subconjunto de sus vecinos, que el paso vuelve a conectar entre sí. Por eso el producto del paso \(i\) tiene a lo sumo \(\deg_{G_i}(Z_i)+1\) variables, y con dominios de cardinalidad \(d\) ocupa a lo sumo \(d^{\,w(\pi)+1}\) celdas. En las cinco consultas de la tabla~\ref{tab:resultados} ese tope coincide con el tamaño medido del producto más grande. El \emph{treewidth} del grafo moral es el mínimo de \(w(\pi)\) sobre todos los órdenes. Calcularlo es NP-completo. Min-degree no busca ese mínimo: produce un orden barato cuyo ancho es una cota superior del treewidth. El costo del orden ejecutado queda en
 \begin{equation}
   O\bigl(|H|\, d^{\,w(\pi)+1}\bigr),
   \label{eq:costo}
 \end{equation}
 frente a la enumeración de la conjunta, que recorre \(\prod_i |\mathrm{Dom}(X_i)|\) asignaciones y, en las redes binarias de esta memoria, \(2^{n}\) celdas.
 
-\subsection{Construcción del grafo moral y aristas de relleno}
-\label{sec:moral}
+\subsection{Grafo de trabajo y aristas de relleno}
+\label{sec:trabajo}
 
-El grafo sobre el que min-degree mide el grado no es \(G\). Es el grafo moral \(G^{m}=(V,E^{m})\), no dirigido, que construye \texttt{\_default\_elimination\_order} en dos pasos. El primero olvida la dirección: cada arco \((u,v)\in A\) aporta la arista \(\{u,v\}\). El segundo casa a los padres de un mismo hijo. Si \(\mathrm{Pa}(c)=\{p_1,\ldots,p_k\}\) con el orden de inserción de las aristas, el código recorre los pares \(i<j\) y ejecuta \texttt{moral.add\_edge(p\_i, p\_j)}. En conjunto,
+El grafo sobre el que min-degree mide el grado no es el DAG \(G\). Es el grafo de trabajo \(G^{w}=(V^{w},E^{w})\), que \texttt{\_default\_elimination\_order} construye a partir de las CPT y de la evidencia \(e\):
 \begin{equation}
-  E^{m}
+  V^{w}=V\setminus\mathrm{dom}\,E,
+  \qquad
+  E^{w}
   =
-  \bigl\{\{u,v\}:(u,v)\in A\ \text{o}\ (v,u)\in A\bigr\}
-  \cup
-  \bigl\{\{p,p'\}:\exists\, c,\ p,p'\in\mathrm{Pa}(c),\ p\neq p'\bigr\}.
-  \label{eq:moral}
+  \bigl\{\{u,v\}:u\neq v,\ \exists\,\phi\in\mathrm{CPT}(B),\ u,v\in\mathrm{alcance}(\phi)\setminus\mathrm{dom}\,E\bigr\}.
+  \label{eq:aristas}
 \end{equation}
-La segunda unión es la que crea adyacencias que \(G\) no tenía. Esas aristas no son todavía de relleno: son la moralización. Su efecto algebraico es que cada familia \(\{X_i\}\cup\mathrm{Pa}(X_i)\) queda como un clique de \(G^{m}\). El factor de la CPT, cuyo alcance es exactamente esa familia, cabe en un clique. \texttt{add\_edge} de NetworkX es idempotente, así que un par de padres que ya estaba unido por un arco dirigido no duplica la arista: solo se registra la moralización cuando \texttt{has\_edge} era falso.
+En el código, \texttt{add\_nodes\_from} inserta todas las variables que no son evidencia, de modo que una variable sin aristas queda con grado cero, y cada factor de \texttt{bayes\_net.factors()} aporta una arista por cada par de su alcance sin evidencia. Sin evidencia, \(E^{w}\) es el conjunto de aristas del grafo moral del DAG: la familia \(\{X_i\}\cup\mathrm{Pa}(X_i)\) es el alcance de una CPT y queda como un clique. Con evidencia, los nodos observados salen del grafo y se llevan sus aristas, porque tras la reducción esa variable ya no está en ningún alcance.
 
-La eliminación mantiene un grafo de trabajo que empieza en \(G^{m}\). Sea \(H\) el conjunto oculto y \(R\) el subconjunto que aún no sale. En el paso de \(Z\in R\) el código separa dos usos del vecindario. El grado que decide el mínimo es \(\deg(Z)\) en el grafo completo de ese momento, así que cuentan los vecinos de la consulta y de la evidencia. Las aristas nuevas, en cambio, solo se tienden entre vecinos que siguen en \(R\):
-\begin{equation}
-  N_{R}(Z)=\{v\in R\setminus\{Z\}:\{Z,v\}\in E^{m}\}.
-  \label{eq:vecinos}
-\end{equation}
-Para cada par de \(N_{R}(Z)\) que no sea ya una arista, \texttt{add\_edge} inserta esa arista y después retira \(Z\). Esas aristas nuevas son las de relleno, o \emph{fill-in edges}. Formalmente, el relleno del paso es
+Sea \(R\) el subconjunto de \(H\) que aún no sale. En el paso de \(Z\) el código elige
+\[
+  Z=\arg\min_{v\in R}\bigl(\deg(v),\,\mathrm{nombre}(v)\bigr),
+\]
+con el grado medido en el grafo completo de ese momento, de modo que cuentan los vecinos de la consulta. El desempate por nombre es \texttt{min(remaining, key=lambda node: (degree, node))}. Sea \(N(Z)\) el conjunto de todos los vecinos de \(Z\), ocultos o de consulta. El código une entre sí cada par de \(N(Z)\) y después retira \(Z\). Las aristas nuevas son las de relleno, o \emph{fill-in edges}:
 \begin{equation}
   F(Z)
   =
-  \bigl\{\{u,v\}:u,v\in N_{R}(Z),\ u\neq v,\ \{u,v\}\notin E^{m}\bigr\},
+  \bigl\{\{u,v\}:u,v\in N(Z),\ u\neq v,\ \{u,v\}\notin E_{\text{actual}}\bigr\},
   \label{eq:fillin}
 \end{equation}
-y el grafo del paso siguiente es \((V\setminus\{Z\},\, (E^{m}\cup F(Z))\setminus\{\text{aristas incidentes en }Z\})\). El desempate, si dos vértices de \(R\) tienen el mismo grado, es el orden lexicográfico del nombre: \texttt{min(remaining, key=lambda node: (degree, node))}.
+y el grafo del paso siguiente es el actual con \(F(Z)\) añadido y sin \(Z\) ni sus aristas. Un par de \(N(Z)\) que ya era una arista no produce relleno.
 
-Un par de \(N_{R}(Z)\) que la moralización ya unió no produce relleno. El relleno aparece cuando \(Z\) tiene dos vecinos ocultos que no son copadres ni estaban ligados por el esqueleto. La figura~\ref{fig:moral} recorre ese caso con el mismo método. El DAG de cinco vértices tiene arcos \(A\to B\), \(A\to C\), \(B\to D\), \(C\to E\) y \(D\to E\). La consulta es \(E\), de modo que \(H=\{A,B,C,D\}\). El único hijo con dos padres es \(E\), y sus padres \(C\) y \(D\) no eran adyacentes: la moralización añade exactamente \(\{C,D\}\). Los grados en \(G^{m}\) son \(\deg(A)=\deg(B)=\deg(E)=2\) y \(\deg(C)=\deg(D)=3\). Entre las ocultas, el mínimo es el par \((2,A)\), porque \(B\) también tiene grado \(2\) y el nombre \(A\) va antes. \(N_{R}(A)=\{B,C\}\) y \(\{B,C\}\) no está en \(G^{m}\), así que \(F(A)=\{\{B,C\}\}\). \texttt{\_default\_elimination\_order} devuelve en este grafo el orden \(A,B,C,D\); el único relleno del orden es esa arista.
+La figura~\ref{fig:trabajo} recorre un ejemplo sin evidencia. El DAG de cinco vértices tiene arcos \(A\to B\), \(A\to C\), \(B\to D\), \(C\to E\) y \(D\to E\). La consulta es \(E\), de modo que \(H=\{A,B,C,D\}\). La CPT de \(E\) tiene alcance \(\{C,D,E\}\), así que \(G^{w}\) incluye la arista \(\{C,D\}\) además de las cinco del esqueleto. Los grados son \(\deg(A)=\deg(B)=\deg(E)=2\) y \(\deg(C)=\deg(D)=3\). Entre las ocultas, el mínimo es el par \((2,A)\), porque \(B\) también tiene grado \(2\) y el nombre \(A\) va antes. \(N(A)=\{B,C\}\) y \(\{B,C\}\) no está en \(G^{w}\), así que \(F(A)=\{\{B,C\}\}\). Después sale \(B\), con vecinos \(C\) y \(D\), ya unidos; sale \(C\), con vecinos \(D\) y \(E\), ya unidos, porque \(C\) y \(D\) empatan en grado \(2\) y gana el nombre; y sale \(D\). El motor devuelve en esta red el orden \(A,B,C,D\), cuyos anchos de paso son \(2,2,2,1\), así que \(w(\pi)=2\). El único relleno del orden es \(\{B,C\}\), y el producto más grande tiene \(8\) celdas, que es \(2^{w(\pi)+1}\).
 
 \begin{figure}[H]
   \centering
@@ -298,7 +298,7 @@ Un par de \(N_{R}(Z)\) que la moralización ya unió no produce relleno. El rell
     \draw[dir] (D) -- (E);
 
     \begin{scope}[xshift=5.35cm]
-      \node[titulo] at (0,2.55) {2. Grafo moral $G^{m}$};
+      \node[titulo] at (0,2.55) {2. Grafo de trabajo $G^{w}$};
       \node[nodo] (A2) at (0,1.55) {$A$};
       \node[nodo] (B2) at (-1.15,0.35) {$B$};
       \node[nodo] (C2) at (1.15,0.35) {$C$};
@@ -326,20 +326,22 @@ Un par de \(N_{R}(Z)\) que la moralización ya unió no produce relleno. El rell
       \draw[relleno] (B3) -- (C3);
     \end{scope}
   \end{tikzpicture}
-  \caption{Tres estados del procedimiento de \texttt{\_default\_elimination\_order}. El arco discontinuo del centro es la moralización \(\{C,D\}\), el par de padres de \(E\). El arco grueso de la derecha es el relleno \(\{B,C\}\) que aparece al eliminar \(A\). \(E\), en azul, es la consulta y no entra en \(H\).}
-  \label{fig:moral}
+  \caption{Tres estados del procedimiento de \texttt{\_default\_elimination\_order} sin evidencia. El arco discontinuo del centro es \(\{C,D\}\), que viene del alcance \(\{C,D,E\}\) de la CPT de \(E\). El arco grueso de la derecha es el relleno \(\{B,C\}\), que aparece al eliminar \(A\) porque \(B\) y \(C\) son vecinos de \(A\). \(E\), en azul, es la consulta y no entra en \(H\).}
+  \label{fig:trabajo}
 \end{figure}
 
-La distinción entre grado y relleno importa al leer el ancho. El grado que ordena incluye consulta y evidencia; el relleno no las une entre sí ni con una oculta que solo quedó acoplada a través de un factor intermedio. Por eso el tamaño de la tabla que el motor materializa se mide en el producto de factores, no se lee solo del grado. La sección~\ref{sec:pruebas} aplica las dos cuentas a la red de diez nodos: allí la moralización sí añade cuatro aristas, y el bucle de relleno, sobre la consulta medida, no añade ninguna.
+La evidencia es lo que separa este grafo del grafo moral del DAG. La red de seis nodos con arcos \(A\to B\), \(A\to F\), \(B\to E\), \(C\to D\), \(C\to F\) y \(D\to E\), consulta \(A\) y evidencia \(B\), \(E\) y \(F\) deja ocultas a \(C\) y \(D\). En \(G^{w}\) quedan los nodos \(A\), \(C\) y \(D\) y las aristas \(\{A,C\}\), de la CPT de \(F\) sin \(F\), y \(\{C,D\}\), de la CPT de \(D\). El grado de \(D\) es \(1\) y el de \(C\) es \(2\), de modo que el motor elimina primero \(D\) y después \(C\), con productos de \(4\) celdas como máximo. El orden previo del código dejaba la evidencia en el grafo y solo unía vecinos ocultos: eliminaba \(C\) primero y construía un producto sobre \(\{A,C,D\}\), de \(8\) celdas. La suite \path{tests/test_inference.py} fija ese caso como regresión.
+
+Esta ganancia no es una aceleración general. Min-degree sigue siendo una heurística voraz, y el orden actual no está probado como mejor que el anterior en toda red. Lo medido es lo siguiente. En las cinco consultas de la tabla~\ref{tab:resultados}, el tamaño máximo de factor con el orden previo era \(4\), \(8\), \(8\), \(8\) y \(16\) celdas, y con el actual es \(4\), \(8\), \(8\), \(8\) y \(8\): no empeora en ninguna y mejora en la red de diez nodos, de \(16\) a \(8\) celdas. En las cinco, el orden previo es el que reproduce \texttt{\_orden\_anterior} en \path{tests/test_inference.py}. La posterior no depende de ese orden: la suite comprueba que cualquier permutación de \(H\) devuelve la posterior de la conjunta.
 
 \section{Justificación tecnológica}
 \label{sec:tecnologia}
 
 \subsection{Python, NumPy y FastAPI}
 
-La aritmética de un factor es un producto, una suma y un corte sobre ejes de un arreglo. NumPy expresa esas tres operaciones sin escribir un bucle por celda: \texttt{np.transpose} y \texttt{np.expand\_dims} alinean alcances, el producto de arreglos aplica la difusión, y \texttt{np.sum} marginaliza un eje. El tipo de las tablas es \texttt{float64}. No hay un motor simbólico: la estructura algebraica, qué variables entran en cada factor, vive en las listas de nombres, y el número vive en el arreglo. Python mantiene esa combinación en pocas clases y es el lenguaje en el que ya están NetworkX y la suite de pruebas.
+La aritmética de un factor es un producto, una suma y un corte sobre ejes de un arreglo. NumPy expresa esas tres operaciones sin escribir un bucle por celda: \texttt{np.transpose} y \texttt{np.expand\_dims} alinean alcances, el producto de arreglos aplica la difusión, y \texttt{np.sum} marginaliza un eje. El tipo de las tablas es \texttt{float64}. No hay un motor simbólico: la estructura algebraica, qué variables entran en cada factor, vive en las listas de nombres, y el número vive en el arreglo. Python mantiene esa combinación en pocas clases y es el lenguaje en el que ya están NetworkX y la suite de pruebas. El módulo de los modelos ocultos de Markov, \texttt{src/core/hmm.py}, usa solo NumPy.
 
-NetworkX aporta el \texttt{DiGraph}, la prueba de aciclicidad por ordenamiento topológico y el grafo moral sobre el que se calcula el grado. Reimplementar el DAG solo para diez nodos ahorraría una dependencia y duplicaría una pieza ya probada. La cota de diez nodos hace irrelevante el costo de esas estructuras.
+NetworkX aporta el \texttt{DiGraph}, la prueba de aciclicidad por ordenamiento topológico y el grafo de trabajo sobre el que se calcula el grado. Reimplementar el DAG solo para diez nodos ahorraría una dependencia y duplicaría una pieza ya probada. La cota de diez nodos hace irrelevante el costo de esas estructuras.
 
 FastAPI publica el núcleo como un servicio HTTP local. Pydantic describe el JSON de entrada y rechaza, con código \(422\), un documento que no cumple el esquema, antes de tocar el grafo. Uvicorn sirve el proceso en \texttt{127.0.0.1:8000}. El cálculo queda fuera del navegador: el cliente no reimplementa la eliminación y la misma API puede probarse con \texttt{pytest} sin abrir la interfaz. El servicio es local a propósito. La red y las tablas no salen de la máquina, y CORS solo acepta orígenes en \texttt{localhost} y \texttt{127.0.0.1}.
 
@@ -369,6 +371,17 @@ python -m uvicorn src.api.main:app --host 127.0.0.1 --port 8000
 
 \texttt{\_mount\_frontend} corre al importar \texttt{src.api.main}. Si \texttt{frontend/dist/index.html} existe, monta \texttt{StaticFiles} en \path{/} con \texttt{html=True}, y lo hace después de \texttt{include\_router}. Starlette resuelve en orden de registro, de modo que \path{/api/*}, \path{/docs} y \path{/openapi.json} siguen en la API, y el resto de las rutas entrega el build. Axios, en ese build, usa base vacía cuando no hay \texttt{VITE\_API\_URL}, así que \texttt{POST /api/infer} pega en el mismo origen \url{http://127.0.0.1:8000}. El modo de dos procesos, Vite en el puerto \(5173\) y Uvicorn con \texttt{--reload}, queda para desarrollar la interfaz. La sección~\ref{sec:interfaz} repite el gesto de un clic desde el punto de vista de quien opera la ventana.
 
+\subsection{Empaquetado como ejecutable con PyInstaller}
+\label{sec:pyinstaller}
+
+Además de los lanzadores, el proyecto está preparado para compilarse como ejecutable con PyInstaller. La dependencia vive aparte, en \texttt{requirements-build.txt}, que fija \texttt{pyinstaller==6.22.3} y solo hace falta para compilar, no para ejecutar BayesLab. El repositorio no versiona un archivo de especificación de PyInstaller ni la orden de compilación; lo que sí versiona es el código que el ejecutable necesita.
+
+\begin{itemize}
+  \item \texttt{scripts/launcher.py} es el punto de entrada. Añade la raíz del proyecto a \texttt{sys.path}, busca el primer puerto libre de \texttt{127.0.0.1} a partir del \(8000\), con \(20\) intentos como máximo, programa la apertura del navegador \(1.5\) s después y arranca Uvicorn sobre la aplicación. También funciona en desarrollo con \texttt{python scripts/launcher.py}.
+  \item \texttt{src/api/main.py} detecta el ejecutable con \texttt{getattr(sys, "frozen", False)}. En ese caso toma \texttt{sys.\_MEIPASS} como raíz de recursos, y de ahí sale \texttt{frontend/dist}; fuera del ejecutable la raíz es la del proyecto.
+  \item Las redes guardadas no pueden escribirse junto al ejecutable. \texttt{\_network\_directory} usa, en orden, la variable de entorno \texttt{BAYESLAB\_NETWORK\_DIR}; si el proceso está congelado, \path{Documentos/BayesLab/redes}; y en desarrollo, \path{data/networks}. La carpeta Documentos se obtiene en Windows con \texttt{SHGetKnownFolderPath}, de modo que respeta redirecciones como la de OneDrive, y en otros sistemas es \path{~/Documents}.
+\end{itemize}
+
 \section{Arquitectura del software y diseño de componentes}
 \label{sec:arquitectura}
 
@@ -391,11 +404,12 @@ BayesLab son dos procesos en la misma máquina. El navegador conserva el estado 
     \node[caja, fill=apifill, right=1.7cm of ui] (api) {%
       \textbf{API FastAPI}\\[0.15em]
       Uvicorn, puerto 8000\\
-      \texttt{/api/validate}, \texttt{/save}, \texttt{/infer}};
+      \texttt{/api/validate}, \texttt{/save}, \texttt{/infer},\\
+      \texttt{/api/hmm/solve}};
     \node[caja, fill=corefill, below=1.15cm of api] (core) {%
       \textbf{Núcleo matemático}\\[0.15em]
       \texttt{BayesianNetwork}, \texttt{Factor},\\
-      \texttt{VariableEliminationEngine}};
+      \texttt{VariableEliminationEngine}, \texttt{HMM}};
     \draw[flecha] ([yshift=2.4mm]ui.east) -- node[above, font=\scriptsize]
       {POST JSON} ([yshift=2.4mm]api.west);
     \draw[flecha] ([yshift=-2.4mm]api.west) -- node[below, font=\scriptsize]
@@ -420,7 +434,7 @@ El flujo de una consulta es el siguiente.
 
 \subsection{Endpoints REST}
 
-El enrutador cuelga de \path{/api}. Los tres endpoints de la aplicación son \texttt{POST}. FastAPI añade por su cuenta la documentación interactiva en \path{/docs}.
+El enrutador cuelga de \path{/api}. Los cuatro endpoints de la aplicación son \texttt{POST}. FastAPI añade por su cuenta la documentación interactiva en \path{/docs}.
 
 \begin{table}[H]
   \centering
@@ -443,11 +457,15 @@ El enrutador cuelga de \path{/api}. Los tres endpoints de la aplicación son \te
     \texttt{POST /api/infer}
       & 200
       & Devuelve \(P(Q\mid E)\) normalizada, el orden y los factores intermedios. \\
+    \addlinespace
+    \texttt{POST /api/hmm/solve}
+      & 200
+      & Ejecuta Forward, Viterbi o Baum-Welch según el campo \texttt{tipo}. La sección~\ref{sec:hmm} describe el contrato. \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-El cuerpo de \path{/api/infer} es un objeto con \texttt{network} y \texttt{query}. La consulta trae \texttt{query\_variables}, \texttt{evidence} y, de forma opcional, \texttt{elimination\_order}. Si el orden falta, el motor usa min-degree. Un orden explícito tiene que ser una permutación exacta de las variables ocultas.
+El cuerpo de \path{/api/infer} es un objeto con \texttt{network} y \texttt{query}. La consulta trae \texttt{query\_variables}, \texttt{evidence} y, de forma opcional, \texttt{elimination\_order}. Si el orden falta, el motor usa min-degree. Un orden explícito tiene que ser una permutación exacta de las variables ocultas. El cuarto endpoint, \path{/api/hmm/solve}, no usa la red bayesiana: recibe un modelo oculto de Markov, sus secuencias y un campo \texttt{tipo}.
 
 Los fallos comparten el cuerpo \texttt{\{ok: false, error, detail\}}. Un ciclo responde \(400\) con \texttt{error = "cycle"}. Una CPT que no suma \(1\), un dominio imposible o una evidencia de probabilidad cero responden \(400\) con \texttt{error = "validation"}. Un JSON que no cumple los modelos responde \(422\). Un fallo no clasificado responde \(500\) sin devolver el rastreo.
 
@@ -857,6 +875,23 @@ El listado siguiente es un cuerpo completo de \texttt{POST /api/infer}. \texttt{
 }
 \end{lstlisting}
 
+\subsection{Persistencia}
+\label{sec:persistencia}
+
+\textbf{Guardado.} \texttt{BayesianNetwork.save\_json} exige entre \(3\) y \(10\) nodos y escribe el documento de \texttt{to\_dict} en UTF-8, con sangría de dos espacios y sin escapar los caracteres no ASCII. Cada CPT se guarda con \texttt{variables}, en el orden de sus ejes, y \texttt{values}, plano en orden C. Las aristas se escriben agrupadas por hijo y, dentro de cada hijo, en el orden de sus padres, el de \texttt{graph.predecessors}. El orden importa: \texttt{graph.edges} las entrega por nodo de origen, y al recargar un archivo así un hijo con varios padres insertados al revés recuperaría los padres en otro orden, y con ellos los ejes de su CPT. Por eso el guardado conserva el orden de los padres de cada CPT. Con \texttt{POST /api/network/save} el archivo se llama \texttt{red-AAAAMMDD-HHMMSS.json} y cae en la carpeta que describe la sección~\ref{sec:pyinstaller}.
+
+\textbf{Carga.} \texttt{from\_dict} y \texttt{load\_json} aplican estas reglas.
+\begin{itemize}
+  \item El documento exige \texttt{nodes} y \texttt{edges}. La única clave más que acepta es \texttt{cpts}; cualquier otra clave de primer nivel se rechaza con un \texttt{ValueError} que la nombra. Cada elemento de \texttt{cpts} solo puede traer \texttt{node}, \texttt{variables} y \texttt{values}.
+  \item Se aceptan las dos presentaciones de la sección~\ref{sec:datos}: la CPT embebida en el nodo, que escribe \texttt{to\_dict}, y la lista \texttt{cpts}, que usan la API y \path{data/test_networks/}. Una tabla repetida, una tabla de un nodo que no existe, una que falta, o una declarada a la vez en el nodo y en \texttt{cpts}, es un error. Si un registro de \texttt{cpts} omite \texttt{variables}, se toma como \([*\text{padres}, \text{nodo}]\) con los padres en el orden de las aristas.
+  \item Cada CPT pasa por \texttt{set\_cpt}, de modo que vuelve a validarse con la proyección al símplice de la sección~\ref{sec:simplex}: sin entradas menores que \(-10^{-5}\), con cada fila sumando \(1\) dentro de esa tolerancia. También se vuelven a comprobar el intervalo de \(3\) a \(10\) nodos y la aciclicidad.
+  \item Si una CPT declara sus \texttt{variables} con los padres en otro orden que el de las aristas, y el nodo sigue al final, \texttt{\_restore\_cpt} reordena la tabla con \texttt{np.transpose} al orden de padres de la red. El significado de cada celda no cambia. Si el conjunto de variables no es el esperado, o el nodo no queda al final, la carga falla.
+\end{itemize}
+
+\textbf{Pruebas.} \path{tests/test_persistencia.py} agrupa \(35\) pruebas. \path{test_roundtrip_redes_aleatorias} guarda y recarga \(12\) redes aleatorias de \(3\) a \(10\) nodos, con dos o tres estados por variable y las aristas insertadas en orden barajado, y exige el mismo conjunto de aristas, el mismo orden de padres en cada nodo y la misma posterior, con tolerancia absoluta \(10^{-12}\), para una consulta con evidencia. \path{test_archivo_antiguo_con_aristas_reordenadas} repite las \(12\) redes con un archivo cuyas aristas están ordenadas por nodo de origen, como las escribía la versión anterior, y comprueba que la carga alinea las CPT. Otras pruebas cubren la lista \texttt{cpts} contra la conjunta en las seis redes de \path{data/test_networks/}, las claves desconocidas, las tablas repetidas o ajenas, las incompletas y las corruptas.
+
+\textbf{Carga en la interfaz.} El botón \textbf{Cargar} lee el archivo con \texttt{importDocument}. Un archivo cuya CPT tiene una fila que no suma \(1\) se abre de todos modos: la interfaz conserva los valores, marca el nodo en la lista y en la barra inferior como CPT por corregir, y es el botón \textbf{Validar}, es decir el servidor, el que la rechaza con un error \(400\). Solo cuando la tabla no es numérica o su longitud no coincide con sus padres, el cliente la sustituye por una distribución uniforme y lo avisa.
+
 \section{Implementación real del núcleo}
 \label{sec:algoritmo}
 
@@ -909,7 +944,7 @@ En el servidor, \texttt{BayesianNetwork.add\_edge} no recorre el grafo a mano. I
     \STATE exigir que $B$ sea un DAG y que cada nodo tenga CPT
     \STATE $H \leftarrow X \setminus (Q \cup \mathrm{dom}\, E)$
     \IF{$\pi$ es nulo}
-      \STATE $\pi \leftarrow{}$ \textsc{MinDegree}$(H)$ sobre el grafo moral $G^{m}$
+      \STATE $\pi \leftarrow{}$ \textsc{MinDegree}$(H)$ sobre el grafo de trabajo $G^{w}$
     \ELSE
       \STATE exigir que $\pi$ sea una permutación de $H$
     \ENDIF
@@ -930,11 +965,11 @@ En el servidor, \texttt{BayesianNetwork.add\_edge} no recorre el grafo a mano. I
 
 La reducción ignora las claves de la evidencia que no pertenecen al factor, así que la misma evidencia se aplica a todas las CPT. El producto de una lista vacía no ocurre: cada variable oculta tiene que aparecer en algún factor activo, porque cada variable de la red aporta su CPT. Tras la reducción, una variable observada ya no está en ningún alcance y no entra en \(H\).
 
-Min-degree está en \texttt{\_default\_elimination\_order}. Construye el grafo moral una vez y, en cada paso, elige
+Min-degree está en \texttt{\_default\_elimination\_order}. Construye el grafo de trabajo una vez, con las variables que no son evidencia como nodos y los alcances de las CPT sin evidencia como aristas, y en cada paso elige
 \[
-  Z=\arg\min_{v\in H}\bigl(\mathrm{grado}(v),\, \mathrm{nombre}(v)\bigr).
+  Z=\arg\min_{v\in R}\bigl(\mathrm{grado}(v),\, \mathrm{nombre}(v)\bigr),
 \]
-El grado cuenta también a las variables de la consulta y de la evidencia: solo se eliminan las de \(H\), pero el grado refleja el tamaño del factor que se va a materializar. Los vecinos que siguen en \(H\) quedan unidos entre sí antes de retirar \(Z\).
+con \(R\subseteq H\) el conjunto de ocultas que no han salido. El grado cuenta también a las variables de la consulta: solo se eliminan las de \(H\), pero el grado refleja el tamaño del factor que se va a materializar. Se unen entre sí todos los vecinos de \(Z\), ocultos o de consulta, y se retira \(Z\).
 
 El núcleo del bucle, tomado de \path{src/core/inference.py}, es el siguiente.
 
@@ -1048,22 +1083,139 @@ return array
 
 El épsilon de máquina de \texttt{float64} es \(2^{-52}\approx 2.22\times 10^{-16}\). La tolerancia \(10^{-5}\) está muchos órdenes por encima: absorbe el ruido de un decimal escrito en JSON, como una fila que suma \(0.999999\), y rechaza una fila realmente rota, como \([0.5,\ 0.2]\). No es un umbral de cancelación catastrófica. Los factores intermedios no se normalizan en cada paso, así que sus celdas son potenciales: en la red de diez nodos las sumas de \(\tau\) valen \(1\), \(2\), \(1\), \(2\), \(2\), \(2\), \(2\) y \(1\), no \(1\) hasta el cierre. Con a lo más diez variables y las CPT de las redes de prueba, cuyos valores no nulos se mantienen lejos de \(10^{-300}\), esos productos no se acercan al subdesbordamiento de \texttt{float64}, que empieza cerca de \(10^{-308}\). El caso que el motor sí corta es el de masa nula: \texttt{normalize} se niega a dividir cuando la suma no es estrictamente positiva, y \texttt{\_posterior} traduce esa excepción a evidencia de probabilidad cero.
 
+\section{Modelos ocultos de Markov}
+\label{sec:hmm}
+
+Además de las redes bayesianas, el servicio resuelve modelos ocultos de Markov discretos. El código está en \texttt{src/core/hmm.py}, usa solo NumPy y expone la clase \texttt{HMM}. El endpoint \texttt{POST /api/hmm/solve} lo publica, y el panel HMM de la interfaz lo consume. Los tres problemas clásicos se asignan a un algoritmo cada uno: la evaluación a Forward, la decodificación a Viterbi y el aprendizaje a Baum-Welch.
+
+\subsection{Definición del modelo}
+
+Un HMM discreto es la terna \(\lambda=(\pi,A,B)\) sobre \(N\) estados ocultos y un alfabeto de \(M\) símbolos. \(\pi_i=P(s_1=i)\) es la distribución inicial, \(A_{ij}=P(s_{t+1}=j\mid s_t=i)\) es la transición y \(B_{ik}=P(o_t=k\mid s_t=i)\) es la emisión. Sus formas son \((N)\), \((N,N)\) y \((N,M)\). El constructor exige al menos un estado y un símbolo, nombres únicos, esas formas, valores finitos y no negativos, y que \(\pi\) y cada fila de \(A\) y de \(B\) sumen \(1\) con tolerancia absoluta \(10^{-9}\). Una secuencia vacía o un símbolo fuera del alfabeto se rechazan con un error de valor. La probabilidad conjunta de una trayectoria \(S=(s_1,\ldots,s_T)\) y una secuencia \(O=(o_1,\ldots,o_T)\) es
+\begin{equation}
+  P(O,S\mid\lambda)=\pi_{s_1}B_{s_1o_1}\prod_{t=2}^{T}A_{s_{t-1}s_t}B_{s_to_t}.
+  \label{eq:hmm-conjunta}
+\end{equation}
+
+\subsection{Forward con escalamiento}
+
+La evaluación pide \(P(O\mid\lambda)=\sum_{S}P(O,S\mid\lambda)\), una suma sobre \(N^{T}\) trayectorias que Forward reduce a \(O(N^{2}T)\). El código no guarda la variable \(\alpha\) sin escalar, porque su magnitud decae como un producto de \(T\) probabilidades. En cada paso calcula el valor sin escalar \(\tilde\alpha_t\), su suma \(c_t\) y la variable escalada \(\hat\alpha_t\):
+\begin{equation}
+  \tilde\alpha_1(i)=\pi_iB_{io_1},
+  \quad
+  \tilde\alpha_t(j)=\Bigl(\sum_{i}\hat\alpha_{t-1}(i)A_{ij}\Bigr)B_{jo_t},
+  \quad
+  c_t=\sum_{j}\tilde\alpha_t(j),
+  \quad
+  \hat\alpha_t=\frac{\tilde\alpha_t}{c_t}.
+  \label{eq:forward}
+\end{equation}
+Como cada \(\hat\alpha_t\) suma \(1\), el producto de los \(c_t\) es la verosimilitud, y se calcula en logaritmos:
+\begin{equation}
+  \log P(O\mid\lambda)=\sum_{t=1}^{T}\log c_t.
+  \label{eq:loglik}
+\end{equation}
+El método devuelve \(\log P\), \(P=\exp(\log P)\) y la matriz \(\hat\alpha\). \(P\) puede valer \(0\) por subdesbordamiento en una secuencia larga, mientras que el logaritmo sigue siendo fiable. La \(\alpha\) que entrega la API es la escalada: cada fila suma \(1\) y es la distribución del estado actual dadas las observaciones hasta ese instante, no la probabilidad conjunta sin escalar.
+
+Un ejemplo calculado a mano, que fija también \path{tests/test_hmm.py}, tiene los estados \(S_1\) y \(S_2\), los símbolos \(a\) y \(b\), \(\pi=(0.5,0.5)\), \(A=\bigl(\begin{smallmatrix}0.8&0.2\\0.3&0.7\end{smallmatrix}\bigr)\) y \(B=\bigl(\begin{smallmatrix}0.9&0.1\\0.4&0.6\end{smallmatrix}\bigr)\), con la secuencia \(O=(a,b,a)\). Los factores de escala son \(c_1=0.65\), \(c_2=0.18/0.65\approx0.2769\) y \(c_3=0.1095/0.18\approx0.6083\). Su producto es \(P(O\mid\lambda)=0.1095\) y \(\log P=-2.2118\), que son las cifras que devuelve el método.
+
+\subsection{Viterbi en logaritmos}
+
+La decodificación pide la trayectoria que maximiza~\eqref{eq:hmm-conjunta}. Viterbi sustituye la suma de Forward por un máximo y trabaja con \(\log\pi\), \(\log A\) y \(\log B\), de modo que no hay subdesbordamiento. Un cero del modelo da \(\log 0=-\infty\), que el código permite sin avisos de NumPy. Con \(\delta_t(j)\) el mejor logaritmo de una trayectoria que termina en \(j\) en el instante \(t\), y \(\psi_t(j)\) el estado previo que la alcanza,
+\begin{equation}
+  \begin{aligned}
+    \delta_1(i)&=\log\pi_i+\log B_{io_1},\\
+    \delta_t(j)&=\max_{i}\bigl[\delta_{t-1}(i)+\log A_{ij}\bigr]+\log B_{jo_t},\\
+    \psi_t(j)&=\operatorname*{arg\,max}_{i}\bigl[\delta_{t-1}(i)+\log A_{ij}\bigr].
+  \end{aligned}
+  \label{eq:viterbi}
+\end{equation}
+El último estado es \(\arg\max_i\delta_T(i)\), y la trayectoria se recupera siguiendo los punteros de retroceso \(\psi_t\) desde \(t=T\) hasta \(t=2\) y revirtiendo la lista. \texttt{np.argmax} resuelve un empate quedándose con el primer índice. El método devuelve los nombres de los estados y el máximo logaritmo. En el ejemplo anterior el camino es \(S_1,S_1,S_1\) con probabilidad \(0.02592\).
+
+\subsection{Baum-Welch}
+
+El aprendizaje reestima \(\pi\), \(A\) y \(B\) con el algoritmo EM a partir de una o varias secuencias y del modelo actual como punto de partida. En cada iteración, y para cada secuencia, calcula la \(\hat\alpha\) y los \(c_t\) de~\eqref{eq:forward} y la variable hacia atrás escalada con los mismos factores,
+\[
+  \hat\beta_T(i)=1,
+  \qquad
+  \hat\beta_t=\frac{A\,\bigl(B_{\cdot o_{t+1}}\circ\hat\beta_{t+1}\bigr)}{c_{t+1}},
+\]
+donde \(\circ\) es el producto elemento a elemento. Con ellas obtiene la ocupación de estado \(\gamma_t=\hat\alpha_t\circ\hat\beta_t\), cuyas filas ya suman \(1\), y la ocupación de transición
+\[
+  \xi_t(i,j)=\frac{\hat\alpha_t(i)\,A_{ij}\,B_{jo_{t+1}}\,\hat\beta_{t+1}(j)}{c_{t+1}}.
+\]
+Los numeradores se acumulan sobre todas las secuencias: \(\sum\gamma_1(i)\) para \(\pi\), \(\sum_t\xi_t(i,j)\) para \(A\) y \(\sum_{t:o_t=k}\gamma_t(i)\) para \(B\). A cada numerador se le suma un suavizado de \(10^{-12}\) y se normaliza cada fila. Ese suavizado evita ceros exactos en el modelo reestimado, de modo que un cero estructural declarado en el modelo inicial no sobrevive a la primera actualización: se convierte en un valor positivo del orden de \(10^{-12}\).
+
+La log-verosimilitud de la iteración es la suma de~\eqref{eq:loglik} sobre las secuencias y se calcula con el modelo que entra a ella, antes de actualizarlo. El bucle termina cuando el cambio absoluto entre dos valores consecutivos es menor que \texttt{tol}, o al llegar a \texttt{max\_iter}. Su relación con el historial es la siguiente. Si converge, el último modelo evaluado es el que se devuelve y \texttt{historial} tiene exactamente \texttt{iteraciones} elementos. Si se agota \texttt{max\_iter} sin converger, el modelo recibió una última actualización después de su evaluación, y el código añade al historial la verosimilitud de ese modelo final, de modo que \texttt{historial} tiene \texttt{iteraciones}\(+1\) elementos. En ambos casos el último valor del historial es la log-verosimilitud del modelo devuelto. EM no la disminuye, salvo el efecto del suavizado.
+
+Baum-Welch no acepta una secuencia de probabilidad \(0\) bajo el modelo: lanza un error de valor, que la API traduce a \(400\). Un modelo inicial con estados intercambiables no se puede distinguir desde sus propios parámetros, y la sección siguiente trata ese caso.
+
+\subsection{Selección del algoritmo y contrato de la API}
+
+El campo \texttt{tipo} de \texttt{POST /api/hmm/solve} decide el algoritmo: \texttt{evaluacion} ejecuta Forward, \texttt{decodificacion} ejecuta Viterbi y \texttt{aprendizaje} ejecuta Baum-Welch. Cualquier otro valor lo rechaza el esquema con \(422\). La respuesta lleva siempre \texttt{ok}, \texttt{tipo}, \texttt{algoritmo} y una \texttt{explicacion} de por qué se usó ese algoritmo. La tabla~\ref{tab:hmm-api} resume los campos y sus límites. Los dos modelos de entrada declaran \texttt{extra="forbid"}, igual que los de la red.
+
+\begin{table}[H]
+  \centering
+  \caption{Petición de \texttt{POST /api/hmm/solve}.}
+  \label{tab:hmm-api}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{4.9cm} Y@{}}
+    \toprule
+    Campo & Restricción del esquema & Efecto \\
+    \midrule
+    \texttt{tipo}
+      & \texttt{evaluacion}, \texttt{decodificacion} o \texttt{aprendizaje}
+      & Elige Forward, Viterbi o Baum-Welch. \\
+    \addlinespace
+    \texttt{modelo}
+      & \texttt{estados} y \texttt{observaciones} con al menos un elemento; \texttt{pi}, \texttt{A}, \texttt{B} numéricos
+      & Es \(\lambda\). Los valores no válidos los rechaza el núcleo con \(400\). \\
+    \addlinespace
+    \texttt{secuencias}
+      & de \(1\) a \(100\) secuencias, de a lo más \(5000\) símbolos cada una
+      & Se procesan una a una en Forward y Viterbi, y juntas en Baum-Welch. \\
+    \addlinespace
+    \texttt{max\_iter}
+      & entero de \(1\) a \(1000\); por omisión \(100\)
+      & Solo Baum-Welch. \\
+    \addlinespace
+    \texttt{tol}
+      & al menos \(10^{-12}\); por omisión \(10^{-6}\)
+      & Solo Baum-Welch. \\
+    \addlinespace
+    \texttt{semilla}
+      & entero de \(0\) a \(2^{32}-1\)
+      & Solo Baum-Welch. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Un valor fuera de esos límites responde \(422\). El esquema no fija un tope para el número de estados ni de símbolos. Cada \texttt{resultados[i]} de la evaluación trae la secuencia, \texttt{log\_verosimilitud}, \texttt{probabilidad}, la matriz \texttt{alfa} escalada y \texttt{aviso}. Cada uno de la decodificación trae la secuencia, \texttt{estados}, \texttt{log\_probabilidad}, \texttt{probabilidad} y \texttt{aviso}. El aprendizaje devuelve el \texttt{modelo} reestimado, el \texttt{historial}, las \texttt{iteraciones} y, si procede, un \texttt{aviso}.
+
+\subsection{Probabilidad cero, semilla y modelo simétrico}
+
+Si una secuencia es imposible bajo el modelo, Forward no lanza error. Devuelve \(\log P=-\infty\), \(P=0\) y una \(\hat\alpha\) con ceros desde el primer paso imposible. La API responde \(200\) con \texttt{log\_verosimilitud} nulo, \texttt{probabilidad} igual a \(0.0\) y un \texttt{aviso}. Viterbi devuelve \texttt{None} y \(-\infty\): no existe trayectoria, y la API responde \(200\) con \texttt{estados} y \texttt{log\_probabilidad} nulos, \texttt{probabilidad} igual a \(0.0\) y el mismo \texttt{aviso}, que además sube al nivel de la respuesta. La interfaz muestra ese aviso y la probabilidad cero sin romper la pantalla. Baum-Welch, en cambio, sí rechaza la secuencia con \(400\).
+
+Un modelo inicial simétrico tiene dos estados intercambiables: al permutarlos, \(\pi\), \(A\) y \(B\) no cambian. \texttt{HMM.es\_simetrico} lo detecta con \texttt{np.allclose} sobre cada par de estados. Desde ahí EM no puede distinguirlos, porque ambos reciben las mismas ocupaciones, y el resultado es degenerado. El campo \texttt{semilla} lo rompe: con ella, el núcleo multiplica cada entrada de \(\pi\), \(A\) y \(B\) por \(1+0.1\,u\), con \(u\) uniforme en \([0,1)\) de un generador \texttt{np.random.default\_rng(semilla)}, y renormaliza las filas. La misma semilla da el mismo resultado, y semillas distintas dan modelos distintos. Si el modelo es simétrico y no se envió \texttt{semilla}, la API contesta igual pero añade un \texttt{aviso} que pide enviarla; la interfaz tiene un campo de semilla para ese caso. El ruido es multiplicativo, así que no toca los ceros.
+
 \section{Descripción de la interfaz y funcionalidades}
 \label{sec:interfaz}
 
 \subsection{Puesta en marcha en un clic}
 
-En Windows basta un doble clic en \texttt{iniciar\_bayeslab.bat}, o ejecutarlo desde la raíz. En GNU/Linux y macOS el equivalente es \texttt{chmod +x iniciar\_bayeslab.sh} y \texttt{./iniciar\_bayeslab.sh}. El navegador abre \url{http://127.0.0.1:8000}. Ese mismo origen sirve la interfaz compilada y las tres rutas \path{/api/*}. No hace falta levantar Vite. Ctrl+C en la ventana del script detiene Uvicorn. El detalle de los pasos, el entorno virtual y el montaje de \texttt{frontend/dist} está en la sección~\ref{sec:lanzadores}. Quien modifica el cliente sigue usando dos procesos: Uvicorn con \texttt{--reload} en el puerto \(8000\) y \texttt{npm run dev} en el puerto \(5173\), con el proxy de \path{/api} declarado en \texttt{frontend/vite.config.js}.
+En Windows basta un doble clic en \texttt{iniciar\_bayeslab.bat}, o ejecutarlo desde la raíz. En GNU/Linux y macOS el equivalente es \texttt{chmod +x iniciar\_bayeslab.sh} y \texttt{./iniciar\_bayeslab.sh}. El navegador abre \url{http://127.0.0.1:8000}. Ese mismo origen sirve la interfaz compilada y las rutas \path{/api/*}. No hace falta levantar Vite. Ctrl+C en la ventana del script detiene Uvicorn. El detalle de los pasos, el entorno virtual y el montaje de \texttt{frontend/dist} está en la sección~\ref{sec:lanzadores}. Quien modifica el cliente sigue usando dos procesos: Uvicorn con \texttt{--reload} en el puerto \(8000\) y \texttt{npm run dev} en el puerto \(5173\), con el proxy de \path{/api} declarado en \texttt{frontend/vite.config.js}.
 
 La ventana tiene una barra superior, una lista de variables a la izquierda, el lienzo al centro y un panel a la derecha con las pestañas Nodo e Inferencia.
 
 La edición gráfica ocurre en el lienzo de React Flow. Agregar nodo crea una variable binaria, con estados \texttt{Sí} y \texttt{No} y una CPT uniforme, hasta el tope de diez. Arrastrar un nodo actualiza su posición. Conectar dos manejadores llama a \texttt{addDependency}: el enlace ilegal no se dibuja, y el enlace legal reconstruye la CPT del hijo como distribución uniforme, porque sus padres cambiaron. Suprimir un nodo o una arista hace lo mismo con los hijos afectados. El panel Nodo renombra la variable, edita los estados y escribe cada celda de la CPT. Una fila se puede completar para que sume \(1\). El punto de color de la lista marca una tabla cuya forma o cuyas filas no cuadran con los padres.
 
-La persistencia tiene tres entradas. \textbf{Guardar} llama a \texttt{POST /api/network/save} y descarga el JSON que devolvió el servidor. \textbf{Cargar} lee un archivo local con \texttt{importDocument}, acepta tanto la lista \texttt{cpts} como la CPT embebida, y avisa si el documento trae un ciclo. El menú \textbf{Ejemplo} inserta el aspersor clásico o la red de ciberseguridad de diez nodos, que también está en el catálogo como documento JSON. \textbf{Nueva} vacía el lienzo.
+La persistencia tiene tres entradas. \textbf{Guardar} llama a \texttt{POST /api/network/save} y descarga el JSON que devolvió el servidor. \textbf{Cargar} lee un archivo local con \texttt{importDocument}, acepta tanto la lista \texttt{cpts} como la CPT embebida, y avisa si el documento trae un ciclo. Si una CPT trae una fila que no suma \(1\), la abre y la marca como tabla por corregir, y es \textbf{Validar} el que la rechaza (sección~\ref{sec:persistencia}). El menú \textbf{Ejemplo} inserta el aspersor clásico o la red de ciberseguridad de diez nodos, que también está en el catálogo como documento JSON. \textbf{Nueva} vacía el lienzo.
 
 La exportación impresa usa el cuadro de impresión del navegador. Con la pestaña de inferencia visible, Ctrl+P en Windows y GNU/Linux, o Cmd+P en macOS, genera el PDF o la copia en papel de la ventana: grafo, consulta y posterior. El JSON descargado es la otra salida portable. No hay un generador de informes aparte del navegador y del archivo.
 
 La validación de integridad es doble. En el cliente, \texttt{cptIssues} revisa la longitud de la tabla y la suma de cada fila, y \texttt{hasCycle} revisa el grafo. En el servidor, \textbf{Validar} y las operaciones de guardado e inferencia vuelven a comprobar el intervalo de nodos, el DAG y las CPT. Un aviso de la barra superior muestra el mensaje del servidor, que es el texto de \texttt{CycleError} o de \texttt{ValueError}, sin un rastreo interno. Si la red cambia después de una consulta, el panel marca que el resultado ya no corresponde a la pregunta visible.
+
+La barra superior tiene el selector \textbf{Tipo de problema a resolver}, con las opciones Red bayesiana (eliminación de variables) y HMM (Forward / Viterbi / Baum-Welch). Con la segunda, el panel HMM muestra un selector del tipo de problema, un menú \textbf{Cargar ejemplo}, un editor JSON del modelo con \texttt{estados}, \texttt{observaciones}, \texttt{pi}, \texttt{A} y \texttt{B}, un cuadro de secuencias con una por línea y los símbolos separados por espacios, un campo \textbf{Semilla} para Baum-Welch y el botón \textbf{Resolver}. Una semilla que no sea un entero entre \(0\) y \(4294967295\) se rechaza en el cliente. Los avisos de la API se muestran en una banda ámbar sobre el resultado, y el aprendizaje muestra la log-verosimilitud inicial y la final del historial.
 
 \section{Pruebas, resultados, limitaciones y posibles mejoras}
 \label{sec:pruebas}
@@ -1072,13 +1224,15 @@ La validación de integridad es doble. En el cliente, \texttt{cptIssues} revisa 
 
 Las cinco redes de la tabla~\ref{tab:resultados} están en \path{data/test_networks/} y sus capturas en \path{ejemplos/}. Cada consulta se resolvió con el orden min-degree del motor y se contrastó, a cuatro decimales, con el desarrollo analítico de los mismos factores. Las dos columnas, la del desarrollo y la de la interfaz, coinciden cifra a cifra. El error absoluto de esa comparación es \(0.0000\).
 
+La suite completa tiene \(110\) pruebas de pytest, y las \(110\) pasan: \(30\) en \path{tests/test_inference.py}, \(10\) en \path{tests/test_api.py}, \(35\) en \path{tests/test_persistencia.py}, \(18\) en \path{tests/test_hmm.py} y \(17\) en \path{tests/test_hmm_api.py}.
+
 La red de tres nodos tiene además forma cerrada. Con las CPT de \path{red_01_aspersor_3.json},
 \[
   P(\text{Lluvia}{=}\text{Sí}\mid\text{CespedMojado}{=}\text{Sí})=\frac{101}{141},
 \]
 y el complemento es \(40/141\). A cuatro decimales ambas son \(0.7163\) y \(0.2837\). La suite \path{tests/test_inference.py} compara el factor del motor con esa fracción, con tolerancia absoluta \(10^{-4}\), y también con la enumeración de la conjunta de tres variables. \path{tests/test_api.py} cubre el contrato HTTP: la red válida, el ciclo, la CPT que no suma \(1\) y la inferencia.
 
-\(w(\pi)\) es el ancho inducido del orden que el motor ejecutó en esa consulta, no el treewidth del grafo moral completo. En el aspersor el grafo moral es un triángulo, de treewidth \(2\), y la consulta solo elimina \texttt{Rociador}, así que el ancho del orden es \(1\). El tamaño máximo de factor es el número de celdas del producto más grande aparecido durante la eliminación. La columna \(2^{n}\) es la conjunta binaria que la eliminación no materializa.
+\(w(\pi)\) es el ancho inducido del orden que el motor ejecutó en esa consulta, calculado con la ecuación~\eqref{eq:ancho} sobre el grafo de trabajo, no el treewidth del grafo moral completo. En el aspersor, \(G^{w}\) tiene dos nodos, Lluvia y Rociador, porque CespedMojado es evidencia, y una arista que sale de las CPT de Rociador y de CespedMojado. La consulta solo elimina Rociador, con grado \(1\), así que el ancho del orden es \(1\). El tamaño máximo de factor es el número de celdas del producto más grande aparecido durante la eliminación. La columna \(2^{n}\) es la conjunta binaria que la eliminación no materializa.
 
 \begin{table}[H]
   \centering
@@ -1149,13 +1303,23 @@ El último \(\tau\), ya sobre ResilienciaProtocolo, vale \(0.6963919981736332\) 
 
 La red \path{red_05_sensores_10.json} también carga y se infiere. No entra en la tabla porque el conjunto de evidencia pedido para este entregable es el de las cinco redes anteriores, con capturas en \path{ejemplos/}.
 
+\subsection{Verificación de los modelos ocultos de Markov}
+
+\path{tests/test_hmm.py} contrasta el núcleo con la enumeración de todas las trayectorias. Para \(T\le5\), una función de la suite recorre las \(N^{T}\) trayectorias, suma sus probabilidades conjuntas y toma el máximo. Con tres modelos, uno de dos estados, uno de tres estados y tres símbolos, y uno con ceros que fuerza \(\log 0\) en Viterbi, y con secuencias de longitud \(1\) a \(5\), la prueba exige que Forward coincida con la suma, tanto en \(P\) como en \(\log P\), con tolerancia \(10^{-10}\); que cada fila de la \(\hat\alpha\) sume \(1\); y que la probabilidad de Viterbi sea el máximo de la enumeración y que su trayectoria lo alcance. El ejemplo de la sección~\ref{sec:hmm}, con \(P=0.1095\) y el camino \(S_1,S_1,S_1\) de probabilidad \(0.02592\), se comprueba además contra el cálculo a mano.
+
+Para \(T=2000\), con una secuencia pseudoaleatoria de semilla fija, la enumeración es inviable, pero Forward devuelve una \(\log P\) finita y negativa y una \(\hat\alpha\) finita: el escalamiento evita el subdesbordamiento que daría \(P=0\) sin él. Baum-Welch se prueba con una secuencia de \(200\) símbolos y otra de \(80\) sobre un modelo inicial distinto del real: el historial no decrece, con tolerancia \(10^{-9}\), y las filas de \(A\) y de \(B\) y \(\pi\) del modelo aprendido suman \(1\). Otras pruebas fijan los casos de la sección anterior: probabilidad cero en Forward y en Viterbi, el error de Baum-Welch, que el último valor del historial sea la verosimilitud del modelo devuelto con \((3,10^{-30})\), \((1,10^{-30})\) y \((200,10^{-6})\) como \texttt{max\_iter} y \texttt{tol}, la detección de simetría y la reproducibilidad de la semilla.
+
+\path{tests/test_hmm_api.py} fija el contrato HTTP: el algoritmo que corresponde a cada \texttt{tipo}, el \(400\) de los valores no válidos, el \(422\) de un \texttt{tipo} desconocido o de los parámetros fuera de límites, la respuesta \(200\) con aviso y \texttt{estados} nulos ante una probabilidad cero, los avisos de simetría con y sin semilla, y los bordes de \(100\) secuencias y \(5000\) símbolos.
+
+Además, la interfaz se comprobó de extremo a extremo con un script de Playwright sobre Edge, que no forma parte de la suite versionada: para los tres tipos de problema, el resultado del panel coincide con el del núcleo y con la enumeración de trayectorias.
+
 \subsection{Limitaciones}
 
-El intervalo de \(3\) a \(10\) nodos es una restricción del código, no del algoritmo. Un dominio puede ser más grande que dos estados, y el costo~\eqref{eq:costo} crece con \(d^{\,w+1}\): diez nodos binarios caben en una conjunta de \(1024\) celdas, y un dominio amplio dentro de un alcance ancho no tiene un segundo tope. La aritmética es \texttt{float64}. Las fracciones exactas, como \(101/141\), se recuperan dentro de la tolerancia de la suite y se muestran redondeadas a cuatro decimales. Min-degree no garantiza el treewidth. La inferencia aproximada, las variables continuas y el aprendizaje de parámetros no están implementados. El servicio no autentica usuarios porque está pensado para \texttt{localhost}.
+El intervalo de \(3\) a \(10\) nodos es una restricción del código, no del algoritmo. Un dominio puede ser más grande que dos estados, y el costo~\eqref{eq:costo} crece con \(d^{\,w+1}\): diez nodos binarios caben en una conjunta de \(1024\) celdas, y un dominio amplio dentro de un alcance ancho no tiene un segundo tope. La aritmética es \texttt{float64}. Las fracciones exactas, como \(101/141\), se recuperan dentro de la tolerancia de la suite y se muestran redondeadas a cuatro decimales. Min-degree no garantiza el treewidth, y su ventaja sobre el orden anterior se midió en las cinco redes de esta memoria y en la regresión de seis nodos, no en toda red. En las redes bayesianas, la inferencia aproximada, las variables continuas y el aprendizaje de parámetros no están implementados. En los modelos ocultos de Markov solo hay variables discretas; Baum-Welch converge a un máximo local que depende del modelo de partida, y un modelo de partida simétrico exige una semilla. El servicio no autentica usuarios porque está pensado para \texttt{localhost}.
 
 \subsection{Posibles mejoras}
 
-Un orden de ancho mínimo, o una búsqueda limitada de min-fill, reduciría el factor intermedio en grafos donde la heurística actual se separa del treewidth. Guardar las CPT como racionales permitiría mostrar \(101/141\) sin pasar por cuatro decimales. Subir el tope de nodos tiene sentido acompañado de una cota del ancho, para no aceptar un clique denso que materialice \(2^{n}\). La inferencia aproximada y el aprendizaje de parámetros abrirían otro modo de uso, distinto del cálculo exacto de esta memoria. Tipar el cliente con el mismo esquema Pydantic cerraría la distancia entre el JSON y los módulos JSX, sin cambiar el motor.
+Un orden de ancho mínimo, o una búsqueda limitada de min-fill, reduciría el factor intermedio en grafos donde la heurística actual se separa del treewidth. Guardar las CPT como racionales permitiría mostrar \(101/141\) sin pasar por cuatro decimales. Subir el tope de nodos tiene sentido acompañado de una cota del ancho, para no aceptar un clique denso que materialice \(2^{n}\). La inferencia aproximada y el aprendizaje de parámetros de las redes bayesianas abrirían otro modo de uso, distinto del cálculo exacto de esta memoria. Tipar el cliente con el mismo esquema Pydantic cerraría la distancia entre el JSON y los módulos JSX, sin cambiar el motor.
 
 \section{Repositorio de GitHub y control de versiones}
 \label{sec:repo}
@@ -1168,7 +1332,7 @@ El repositorio oficial del proyecto es
 \url{https://github.com/mauriciompaniagua/BayesLab}
 \end{center}
 
-Los dos colaboradores con cuenta en ese repositorio son Mauricio Miguel Paniagua Ramírez (\texttt{mauriciompaniagua}) y Carlos Ivan Martinez Nava (\texttt{ivann146}). La sección~\ref{sec:contribuciones} reparte los módulos entre esas dos cuentas. El código que describe esta memoria es el de esa dirección: el motor en \texttt{src/core}, la API en \texttt{src/api/main.py}, la interfaz en \texttt{frontend/src} y los lanzadores \texttt{iniciar\_bayeslab.bat} e \texttt{iniciar\_bayeslab.sh}.
+Los dos colaboradores con cuenta en ese repositorio son Mauricio Miguel Paniagua Ramírez (\texttt{mauriciompaniagua}) y Carlos Ivan Martinez Nava (\texttt{ivann146}). La sección~\ref{sec:contribuciones} reparte los módulos entre esas dos cuentas. El código que describe esta memoria es el de esa dirección: el motor y los modelos ocultos de Markov en \texttt{src/core}, la API en \texttt{src/api/main.py}, la interfaz en \texttt{frontend/src}, los lanzadores \texttt{iniciar\_bayeslab.bat} e \texttt{iniciar\_bayeslab.sh} y el punto de entrada del ejecutable, \texttt{scripts/launcher.py}.
 
 \subsection{Estructura de directorios}
 
@@ -1178,18 +1342,26 @@ La raíz es la carpeta que contiene \path{src/}, \path{frontend/}, \path{require
 src/core/factor.py            Factor: producto, suma, reduccion
 src/core/bayesian_net.py      DAG, CPT y JSON
 src/core/inference.py         Eliminacion de variables
-src/api/main.py               FastAPI: validar, guardar, inferir
+src/core/hmm.py               HMM: Forward, Viterbi, Baum-Welch
+src/api/main.py               FastAPI: validar, guardar, inferir, HMM
 frontend/src/                 React, lienzo y cliente HTTP
 data/test_networks/           Seis redes JSON, cinco de ellas de evidencia
+data/test_hmm/                Tres peticiones de ejemplo para el HMM
 data/networks/                Redes guardadas por la API
 ejemplos/                     Capturas de 3, 4, 5, 6 y 10 nodos
-tests/                        pytest del motor y del contrato HTTP
+tests/test_inference.py       motor de eliminacion de variables
+tests/test_api.py             contrato HTTP de la red
+tests/test_persistencia.py    round-trip y formato cpts
+tests/test_hmm.py             nucleo HMM
+tests/test_hmm_api.py         contrato HTTP del HMM
 scripts/generate_test_networks.py
+scripts/launcher.py           punto de entrada del ejecutable
 imagenes_institucion/         Escudo de la UMSNH y escudo de la FIE
 frontend/dist/                build estático servido en el puerto 8000
 iniciar_bayeslab.bat          arranque en un clic, Windows
 iniciar_bayeslab.sh           arranque en un clic, GNU/Linux y macOS
 requirements.txt
+requirements-build.txt        solo para compilar con PyInstaller
 manual_usuario_bayeslab.pdf
 memoria_tecnica_bayeslab.pdf
 README.md
@@ -1220,6 +1392,15 @@ El trabajo es de dos integrantes, con las cuentas de GitHub del repositorio \url
       & Suite de pruebas del motor \newline \texttt{tests/test\_inference.py}
       & Contraste con \(101/141\), enumeración de la conjunta en las redes pequeñas y las cinco consultas de la tabla~\ref{tab:resultados}. El error absoluto a cuatro decimales es \(0.0000\). \\[0.7em]
     Mauricio Miguel Paniagua Ramírez \newline \texttt{mauriciompaniagua}
+      & Orden de eliminación \newline \texttt{inference.py}, \texttt{tests/test\_inference.py}
+      & Heurística min-degree sobre el grafo de trabajo, sin los nodos de evidencia y con relleno entre todos los vecinos de la variable eliminada, y su prueba de regresión contra el orden anterior. \\[0.7em]
+    Mauricio Miguel Paniagua Ramírez \newline \texttt{mauriciompaniagua}
+      & Modelos ocultos de Markov \newline \texttt{hmm.py}, \texttt{tests/test\_hmm.py}, \texttt{tests/test\_hmm\_api.py}
+      & Forward escalado, Viterbi en logaritmos y Baum-Welch, contrastados con la enumeración de trayectorias, y el contrato HTTP de \texttt{POST /api/hmm/solve}. \\[0.7em]
+    Mauricio Miguel Paniagua Ramírez \newline \texttt{mauriciompaniagua}
+      & Ejecutable \newline \texttt{scripts/launcher.py}
+      & Lanzador que busca un puerto libre y abre el navegador, y empaquetado con PyInstaller. \\[0.7em]
+    Mauricio Miguel Paniagua Ramírez \newline \texttt{mauriciompaniagua}
       & Memoria técnica
       & Fundamentos, arquitectura del motor, formato JSON, algoritmo de eliminación de variables y resultados numéricos de esta memoria. \\[0.7em]
     Carlos Ivan Martinez Nava \newline \texttt{ivann146}
@@ -1228,6 +1409,12 @@ El trabajo es de dos integrantes, con las cuentas de GitHub del repositorio \url
     Carlos Ivan Martinez Nava \newline \texttt{ivann146}
       & Interfaz gráfica web en React \newline \texttt{frontend/src}
       & Lienzo React Flow, editor de estados y CPT, panel de consulta, carga y descarga de JSON, y avisos de ciclo o de tablas inválidas. \\[0.7em]
+    Carlos Ivan Martinez Nava \newline \texttt{ivann146}
+      & Persistencia \newline \texttt{tests/test\_persistencia.py}, \texttt{bayesian\_net.py}
+      & Guardado y carga de redes con el orden de los padres de cada CPT, formato con lista \texttt{cpts}, y su prueba de round-trip. \\[0.7em]
+    Carlos Ivan Martinez Nava \newline \texttt{ivann146}
+      & Panel HMM \newline \texttt{frontend/src/components/HmmPanel.jsx}
+      & Selector de tipo de problema, editor del modelo, secuencias, semilla y avisos de la API. \\[0.7em]
     Carlos Ivan Martinez Nava \newline \texttt{ivann146}
       & Suite de pruebas de la API \newline \texttt{tests/test\_api.py}
       & Contrato HTTP de validación, persistencia e inferencia, con rechazo de ciclos y de CPT ilegales. \\[0.7em]
@@ -1247,7 +1434,7 @@ Josue Antonio Flores Cruz formó parte del registro inicial del equipo, pero cau
 
 BayesLab cierra el ciclo planteado en la sección~\ref{sec:intro}. Una red discreta de tres a diez nodos se dibuja en el navegador, se rechaza si deja de ser un DAG, se guarda en JSON y se consulta por eliminación de variables en el momento de la petición. La conjunta no se precalcula. En las cinco redes de la tabla~\ref{tab:resultados} la posterior de la interfaz y la del desarrollo analítico coinciden a cuatro decimales, con error absoluto \(0.0000\), y el factor más grande queda muy por debajo de \(2^{n}\): \(8\) celdas frente a \(1024\) en la red de ciberseguridad.
 
-El costo sigue siendo el de la ecuación~\eqref{eq:costo}. Dentro del tope de diez nodos binarios ese costo cabe en una interacción local. El borde del sistema está escrito en el código: dominios discretos, inferencia exacta, heurística min-degree y un servicio sin sesión pensado para la máquina del usuario.
+El costo sigue siendo el de la ecuación~\eqref{eq:costo}. Dentro del tope de diez nodos binarios ese costo cabe en una interacción local. El mismo servicio resuelve modelos ocultos de Markov con Forward, Viterbi y Baum-Welch, verificados contra la enumeración de las trayectorias. El borde del sistema está escrito en el código: dominios discretos, inferencia exacta, heurística min-degree sobre el grafo de trabajo y un servicio sin sesión pensado para la máquina del usuario.
 
 \subsection{Referencias bibliográficas}
 
