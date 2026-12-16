@@ -101,12 +101,12 @@ Asignación & Valor \\
 \subsection{Orden de eliminación}
 Las variables ocultas son las dos que no están en la consulta ni en la evidencia. El orden es el min-degree greedy del motor, el mismo que muestra la interfaz:
 \begin{align*}
-& \text{Terremoto} \to \text{Alarma}.
+& \text{Alarma} \to \text{Terremoto}.
 \end{align*}
-\subsubsection{Paso 1: eliminar Terremoto}
-Entran 2 factores que contienen Terremoto. Su producto es $\psi_{1}$ y la suma sobre Terremoto es $\tau_{1}$.
-\[\psi_{1} = \phi_{\text{Terremoto}} \cdot \phi_{\text{Alarma}}.\]
-El alcance de $\psi_{1}$ es $(\text{Terremoto}, \text{Robo}, \text{Alarma})$, con 8 celdas.
+\subsubsection{Paso 1: eliminar Alarma}
+Entran 2 factores que contienen Alarma. Su producto es $\psi_{1}$ y la suma sobre Alarma es $\tau_{1}$.
+\[\psi_{1} = \phi_{\text{Alarma}} \cdot \phi_{\text{LlamadaVecinos}}.\]
+El alcance de $\psi_{1}$ es $(\text{Robo}, \text{Terremoto}, \text{Alarma})$, con 8 celdas.
 \begin{table}[H]
 \centering
 \small
@@ -114,18 +114,18 @@ El alcance de $\psi_{1}$ es $(\text{Terremoto}, \text{Robo}, \text{Alarma})$, co
 \toprule
 Asignación & Valor \\
 \midrule
-\raggedright $\text{Terremoto}=\text{Sí}, \text{Robo}=\text{Sí}, \text{Alarma}=\text{Sí}$ & 0.0019 \\
-\raggedright $\text{Terremoto}=\text{Sí}, \text{Robo}=\text{Sí}, \text{Alarma}=\text{No}$ & 0.0001 \\
-\raggedright $\text{Terremoto}=\text{Sí}, \text{Robo}=\text{No}, \text{Alarma}=\text{Sí}$ & 0.0006 \\
-\raggedright $\text{Terremoto}=\text{Sí}, \text{Robo}=\text{No}, \text{Alarma}=\text{No}$ & 0.0014 \\
-\raggedright $\text{Terremoto}=\text{No}, \text{Robo}=\text{Sí}, \text{Alarma}=\text{Sí}$ & 0.9381 \\
-\raggedright $\text{Terremoto}=\text{No}, \text{Robo}=\text{Sí}, \text{Alarma}=\text{No}$ & 0.0599 \\
-\raggedright $\text{Terremoto}=\text{No}, \text{Robo}=\text{No}, \text{Alarma}=\text{Sí}$ & 0.0010 \\
-\raggedright $\text{Terremoto}=\text{No}, \text{Robo}=\text{No}, \text{Alarma}=\text{No}$ & 0.9970 \\
+\raggedright $\text{Robo}=\text{Sí}, \text{Terremoto}=\text{Sí}, \text{Alarma}=\text{Sí}$ & 0.8550 \\
+\raggedright $\text{Robo}=\text{Sí}, \text{Terremoto}=\text{Sí}, \text{Alarma}=\text{No}$ & 0.0025 \\
+\raggedright $\text{Robo}=\text{Sí}, \text{Terremoto}=\text{No}, \text{Alarma}=\text{Sí}$ & 0.8460 \\
+\raggedright $\text{Robo}=\text{Sí}, \text{Terremoto}=\text{No}, \text{Alarma}=\text{No}$ & 0.0030 \\
+\raggedright $\text{Robo}=\text{No}, \text{Terremoto}=\text{Sí}, \text{Alarma}=\text{Sí}$ & 0.2610 \\
+\raggedright $\text{Robo}=\text{No}, \text{Terremoto}=\text{Sí}, \text{Alarma}=\text{No}$ & 0.0355 \\
+\raggedright $\text{Robo}=\text{No}, \text{Terremoto}=\text{No}, \text{Alarma}=\text{Sí}$ & 0.0009 \\
+\raggedright $\text{Robo}=\text{No}, \text{Terremoto}=\text{No}, \text{Alarma}=\text{No}$ & 0.0500 \\
 \bottomrule
 \end{tabular}
 \end{table}
-\[\tau_{1}(\text{Robo}, \text{Alarma}) = \sum_{\text{Terremoto}} \psi_{1}.\]
+\[\tau_{1}(\text{Robo}, \text{Terremoto}) = \sum_{\text{Alarma}} \psi_{1}.\]
 \begin{table}[H]
 \centering
 \small
@@ -133,17 +133,17 @@ Asignación & Valor \\
 \toprule
 Asignación & Valor \\
 \midrule
-\raggedright $\text{Robo}=\text{Sí}, \text{Alarma}=\text{Sí}$ & 0.9400 \\
-\raggedright $\text{Robo}=\text{Sí}, \text{Alarma}=\text{No}$ & 0.0600 \\
-\raggedright $\text{Robo}=\text{No}, \text{Alarma}=\text{Sí}$ & 0.0016 \\
-\raggedright $\text{Robo}=\text{No}, \text{Alarma}=\text{No}$ & 0.9984 \\
+\raggedright $\text{Robo}=\text{Sí}, \text{Terremoto}=\text{Sí}$ & 0.8575 \\
+\raggedright $\text{Robo}=\text{Sí}, \text{Terremoto}=\text{No}$ & 0.8490 \\
+\raggedright $\text{Robo}=\text{No}, \text{Terremoto}=\text{Sí}$ & 0.2965 \\
+\raggedright $\text{Robo}=\text{No}, \text{Terremoto}=\text{No}$ & 0.0508 \\
 \bottomrule
 \end{tabular}
 \end{table}
-\subsubsection{Paso 2: eliminar Alarma}
-Entran 2 factores que contienen Alarma. Su producto es $\psi_{2}$ y la suma sobre Alarma es $\tau_{2}$.
-\[\psi_{2} = \phi_{\text{LlamadaVecinos}} \cdot \tau_{1}.\]
-El alcance de $\psi_{2}$ es $(\text{Alarma}, \text{Robo})$, con 4 celdas.
+\subsubsection{Paso 2: eliminar Terremoto}
+Entran 2 factores que contienen Terremoto. Su producto es $\psi_{2}$ y la suma sobre Terremoto es $\tau_{2}$.
+\[\psi_{2} = \phi_{\text{Terremoto}} \cdot \tau_{1}.\]
+El alcance de $\psi_{2}$ es $(\text{Terremoto}, \text{Robo})$, con 4 celdas.
 \begin{table}[H]
 \centering
 \small
@@ -151,14 +151,14 @@ El alcance de $\psi_{2}$ es $(\text{Alarma}, \text{Robo})$, con 4 celdas.
 \toprule
 Asignación & Valor \\
 \midrule
-\raggedright $\text{Alarma}=\text{Sí}, \text{Robo}=\text{Sí}$ & 0.8460 \\
-\raggedright $\text{Alarma}=\text{Sí}, \text{Robo}=\text{No}$ & 0.0014 \\
-\raggedright $\text{Alarma}=\text{No}, \text{Robo}=\text{Sí}$ & 0.0030 \\
-\raggedright $\text{Alarma}=\text{No}, \text{Robo}=\text{No}$ & 0.0499 \\
+\raggedright $\text{Terremoto}=\text{Sí}, \text{Robo}=\text{Sí}$ & 0.0017 \\
+\raggedright $\text{Terremoto}=\text{Sí}, \text{Robo}=\text{No}$ & 0.0006 \\
+\raggedright $\text{Terremoto}=\text{No}, \text{Robo}=\text{Sí}$ & 0.8473 \\
+\raggedright $\text{Terremoto}=\text{No}, \text{Robo}=\text{No}$ & 0.0507 \\
 \bottomrule
 \end{tabular}
 \end{table}
-\[\tau_{2}(\text{Robo}) = \sum_{\text{Alarma}} \psi_{2}.\]
+\[\tau_{2}(\text{Robo}) = \sum_{\text{Terremoto}} \psi_{2}.\]
 \begin{table}[H]
 \centering
 \small
