@@ -168,8 +168,15 @@ incluido en el repositorio y abre \url{http://127.0.0.1:8000} en el navegador.
 No hace falta Node.js ni una segunda terminal. Ese mismo origen entrega la
 interfaz y las rutas \texttt{/api}.
 
-La raíz es la carpeta que contiene \texttt{src/}, \texttt{frontend/},
-\texttt{requirements.txt}, \texttt{data/} y los dos scripts. El modo de dos
+En Windows también existe un ejecutable, \texttt{BayesLab.exe}, que no
+necesita Python ni los lanzadores; se describe en la
+sección~\ref{sec:exe}.
+
+La raíz es la carpeta que contiene \texttt{src/} (el motor está en
+\texttt{src/core/}, con \texttt{hmm.py} para los modelos ocultos de Markov),
+\texttt{frontend/}, \texttt{scripts/} (con \texttt{launcher.py}, el punto de
+entrada del ejecutable), \texttt{requirements.txt}, \texttt{data/} (con
+\texttt{test\_networks/} y \texttt{test\_hmm/}) y los dos lanzadores. El modo de dos
 terminales, Uvicorn en el puerto~\(8000\) y Vite con \texttt{npm run dev} en
 el puerto~\(5173\), está en la sección~\ref{sec:desarrollo}. Solo hace falta
 si se desea modificar el código fuente de React en \texttt{frontend/src/}.
@@ -236,7 +243,9 @@ es el navegador de escritorio más el proceso que abre el script de la
 sección~\ref{sec:metodo1}: no hay un instalador distinto por sistema
 operativo. Chrome, Firefox y Edge recientes sirven por igual. La diferencia
 entre plataformas está en qué lanzador se ejecuta y, solo en el modo de
-desarrollo, en cómo se crea a mano el entorno virtual.
+desarrollo, en cómo se crea a mano el entorno virtual. Solo en Windows hay,
+además, un ejecutable que no requiere Python (sección~\ref{sec:exe}); no
+existe uno equivalente para GNU/Linux ni para macOS.
 
 \subsection{Software previo}
 \label{sec:software}
@@ -293,17 +302,23 @@ las versiones que debe resolver \texttt{pip}:
     uvicorn    & 0.54.0 \\
     pydantic   & 2.14.1 \\
     numpy      & 2.2.6 \\
-    networkx   & 3.7 \\
+    networkx   & 3.4.2 \\
     pytest     & 9.1.1 \\
     requests   & 2.34.2 \\
+    starlette  & 1.7.0 \\
+    httpx2     & 2.14.0 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
 FastAPI y Uvicorn atienden el puerto~\(8000\). Pydantic valida el JSON de la
 red y de la consulta. NumPy guarda los factores y NetworkX el grafo dirigido.
-Pytest y Requests quedan instalados para la batería de pruebas; la interfaz
-no los necesita para consultar una red.
+Pytest y Requests quedan instalados para la batería de pruebas, que consta
+de 110 pruebas en \texttt{tests/}. Starlette, la base de FastAPI, y httpx2 se
+fijan para las pruebas de la API. La interfaz no necesita ninguno de los
+cuatro para consultar una red. Aparte, \texttt{requirements-build.txt} fija
+\texttt{pyinstaller} 6.22.3, que solo se usa para compilar el ejecutable de
+la sección~\ref{sec:exe}.
 
 La interfaz declara sus paquetes en \texttt{package.json}, dentro de
 la carpeta \texttt{frontend/}. El archivo \texttt{package-lock.json}
@@ -459,6 +474,12 @@ aplicación y concentra la gestión de archivos. El cuerpo tiene tres columnas:
 la lista de variables, el lienzo y el panel de trabajo. El pie resume el
 estado del grafo.
 
+Sobre la barra superior hay una franja con el selector «Tipo de problema a
+resolver». Al abrir BayesLab está en «Red bayesiana (eliminación de
+variables)», que es la ventana descrita en este capítulo y en los siguientes.
+La opción «HMM (Forward / Viterbi / Baum-Welch)» la sustituye por el panel de
+la sección~\ref{sec:hmm}.
+
 \begin{table}[H]
   \centering
   \caption{Zonas de la ventana principal.}
@@ -592,7 +613,8 @@ La gestión de archivos está en la barra superior, de izquierda a derecha:
   \item \textbf{Guardar} usa \texttt{POST /api/network/save} con las mismas
         reglas. Si la red es válida, el servidor escribe
         \texttt{red-AAAAMMDD-HHMMSS.json} en \texttt{data/networks/} y el
-        navegador descarga ese mismo texto. La variable de entorno
+        navegador descarga ese mismo texto. Con el ejecutable de Windows la
+        carpeta es otra (sección~\ref{sec:exe}). La variable de entorno
         \texttt{BAYESLAB\_NETWORK\_DIR} cambia la carpeta de destino.
   \item \textbf{Cargar} abre un selector de archivos \texttt{.json}. El
         navegador lee el documento en local y reconstruye nodos, posiciones,
@@ -705,11 +727,16 @@ de nodos y de aristas, la red ya puede guardarse y consultarse.
 Pulsa \textbf{Guardar}. El servidor aplica otra vez las reglas de validación
 y, si la red pasa, escribe
 \texttt{data/networks/red-AAAAMMDD-HHMMSS.json} y el navegador descarga el
-mismo documento. La red del lienzo no se modifica.
+mismo documento. La red del lienzo no se modifica. Con el ejecutable de
+Windows, el archivo se escribe en \texttt{Documentos\textbackslash
+BayesLab\textbackslash redes} (sección~\ref{sec:exe}).
 
 El archivo tiene dos listas, \texttt{nodes} y \texttt{edges}. Cada nodo lleva
 su nombre, sus estados, la posición \((x, y)\) del lienzo y su factor CPT.
-Cada arista lleva \texttt{parent} y \texttt{child}. Dentro de la CPT,
+Cada arista lleva \texttt{parent} y \texttt{child}. Las aristas se listan
+agrupadas por hijo y, dentro de cada hijo, en el orden de sus padres, de modo
+que al recargar el archivo los ejes de cada CPT conservan su orden. Dentro de
+la CPT,
 \texttt{variables} ordena los ejes ---padres en el orden de las aristas y, al
 final, el propio nodo--- y \texttt{values} es la tabla en una lista plana: el
 estado del nodo es el índice que cambia más rápido.
@@ -782,6 +809,37 @@ La red de sensores de diez nodos, \texttt{red\_05\_sensores\_10.json}, también
 se abre con \textbf{Cargar}. No forma parte de los cinco casos de este manual.
 La red de ciberseguridad, además del JSON, está en el menú \textbf{Ejemplo}
 con la etiqueta «Ciberseguridad PQC».
+
+\subsubsection{Archivos con una CPT inválida}
+\label{sec:cpt-invalida}
+
+Si una CPT tiene el tamaño correcto pero una fila no suma \(1\) ---por
+ejemplo, una distribución sin padres con \(0{,}9\) y \(0{,}9\)---,
+\textbf{Cargar} abre la red igualmente. No la rechaza ni sustituye la tabla por
+una uniforme: la dibuja tal como viene y la interfaz señala el problema. El
+aviso de la barra es el de una carga normal, con el nombre del archivo y el
+número de nodos y de aristas. Después:
+
+\begin{itemize}
+  \item El nodo afectado tiene el borde en rojo en el lienzo y un punto rojo
+        en la lista de variables.
+  \item En la pestaña \textbf{Nodo}, la tabla indica «1 fila inválida», y la
+        columna \(\Sigma\) de esa fila aparece en rojo con «sobra» o «falta» y
+        la diferencia (\texttt{sobra 0.8000} en el ejemplo).
+  \item El pie de estado muestra en rojo «1 CPT por corregir», o el número de
+        tablas que haya que corregir, en lugar de «Filas locales en 1».
+  \item \textbf{Validar} informa del error. El servidor responde con un
+        rechazo y la barra de avisos muestra un mensaje como
+        «La CPT de 'A' no suma 1.0 ± 1e-05 para cada combinación de padres
+        (sin padres). Sumas obtenidas: 1.8.». \textbf{Guardar} y
+        \textbf{Ejecutar inferencia} se rechazan por la misma causa.
+\end{itemize}
+
+Para repararla se edita la fila en la pestaña \textbf{Nodo}, o se usan
+\textbf{Completar} y \textbf{Uniforme}, hasta que el pie vuelva a decir
+«Filas locales en 1». Es un caso distinto del de la tabla con un tamaño que no
+corresponde a los padres del nodo: esa sí se sustituye por una uniforme y la
+barra lo advierte.
 
 \subsection{Generar e imprimir salidas legibles}
 
@@ -1230,5 +1288,390 @@ asignaciones; ese factor es \(1024/\VEMaxEntries=64\) veces más pequeño. Con
 variables binarias, el coste del paso más caro es proporcional a
 \(2^{\VEInducedWidth+1}=\VEMaxEntries\), no a \(2^{10}\).
 \end{pasosve}
+\section{Modelos ocultos de Markov (HMM)}
+\label{sec:hmm}
+
+Además de las redes bayesianas, BayesLab resuelve los tres problemas clásicos
+de un modelo oculto de Markov (HMM) discreto. Un HMM tiene \(N\) estados
+ocultos y emite, en cada instante, uno de \(M\) símbolos observables. Se
+describe con tres elementos, \(\lambda=(\pi,A,B)\):
+
+\begin{itemize}
+  \item \(\pi\): la distribución del estado inicial, un vector de \(N\)
+        probabilidades.
+  \item \(A\): la matriz de transición de \(N\times N\), con
+        \(A_{ij}=P(s_{t+1}=j\mid s_t=i)\).
+  \item \(B\): la matriz de emisión de \(N\times M\), con
+        \(B_{ik}=P(o_t=k\mid s_t=i)\).
+\end{itemize}
+
+El cálculo está en \texttt{src/core/hmm.py} y la interfaz lo consulta por
+\texttt{POST /api/hmm/solve}. Los tres ejemplos de este capítulo son copias de
+los archivos de \texttt{data/test\_hmm/}.
+
+\subsection{Elegir el tipo de problema}
+
+La franja superior de la ventana tiene el selector «Tipo de problema a
+resolver», con dos opciones:
+
+\begin{itemize}
+  \item «Red bayesiana (eliminación de variables)». Es la opción con la que
+        arranca BayesLab y muestra el editor de grafos de los capítulos
+        anteriores.
+  \item «HMM (Forward / Viterbi / Baum-Welch)». Sustituye toda la ventana por
+        el panel HMM de la sección siguiente.
+\end{itemize}
+
+Cambiar de opción descarta lo que había en pantalla: al volver a «Red
+bayesiana» el lienzo reaparece con la red de ejemplo, no con la que se estaba
+editando, y al volver a «HMM» el panel parte de su ejemplo inicial. Si hay una
+red que conservar, conviene pulsar \textbf{Guardar} antes de cambiar.
+
+\subsection{El panel HMM}
+
+El panel tiene dos columnas. A la izquierda se escribe el problema y a la
+derecha aparece la respuesta.
+
+\begin{itemize}
+  \item \textbf{Tipo de problema HMM.} Menú con tres opciones: «Evaluación
+        (Forward)», «Decodificación (Viterbi)» y «Aprendizaje (Baum-Welch)».
+  \item \textbf{Cargar ejemplo\ldots} Menú que rellena todo el panel con un
+        ejemplo.
+  \item \textbf{Modelo.} Área de texto con el JSON del modelo.
+  \item \textbf{Secuencia(s).} Área de texto con las observaciones.
+  \item \textbf{Semilla (opcional).} Campo para un entero. Solo aparece con el
+        tipo «Aprendizaje» (sección~\ref{sec:hmm-avisos}).
+  \item \textbf{Resolver.} Envía el problema. Mientras espera, el botón dice
+        «Resolviendo\ldots».
+\end{itemize}
+
+A la derecha, antes de resolver, el panel dice «Elige el tipo de problema y
+pulsa Resolver». Si algo falla, un recuadro rojo muestra el motivo.
+
+\subsubsection{El menú «Cargar ejemplo»}
+
+Elegir una entrada cambia a la vez el tipo de problema, el modelo y las
+secuencias, y borra el resultado o el error anteriores. Al abrir el panel ya
+está cargado el primer ejemplo, con el tipo «Decodificación». Cambiar solo el
+menú del tipo, en cambio, no toca el modelo ni las secuencias: es lo que
+permite resolver con otro algoritmo el mismo modelo de las capturas.
+
+\begin{table}[H]
+  \centering
+  \caption{Ejemplos del menú «Cargar ejemplo» del panel HMM.}
+  \label{tab:hmm-ejemplos}
+  \small
+  \begin{tabular}{@{}p{4.6cm}p{2.7cm}p{3.6cm}p{2.6cm}@{}}
+    \toprule
+    Entrada & Tipo que fija & Modelo & Secuencias \\
+    \midrule
+    Clima y paraguas (decodificación) & Decodificación
+      & 2 estados (Lluvioso, Soleado) y 2 símbolos (Paraguas, Sin)
+      & 1, de 5 símbolos \\
+    3 estados (evaluación) & Evaluación
+      & 3 estados (a, b, c) y 3 símbolos (x, y, z)
+      & 2, de 4 y 5 símbolos \\
+    Clima (aprendizaje) & Aprendizaje
+      & 2 estados (Lluvioso, Soleado) y 2 símbolos (Paraguas, Sin)
+      & 2, de 8 y 6 símbolos \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsubsection{Cómo se escriben \texorpdfstring{\(\pi\)}{pi}, \texorpdfstring{\(A\)}{A} y \texorpdfstring{\(B\)}{B}}
+
+El modelo es un objeto JSON con cinco claves: \texttt{estados} y
+\texttt{observaciones} son listas de nombres, y \texttt{pi}, \texttt{A} y
+\texttt{B} son los números. Este es el modelo del primer ejemplo:
+
+\begin{lstlisting}[title={Modelo del ejemplo «Clima y paraguas»}]
+{
+  "estados": ["Lluvioso", "Soleado"],
+  "observaciones": ["Paraguas", "Sin"],
+  "pi": [0.6, 0.4],
+  "A": [[0.7, 0.3], [0.4, 0.6]],
+  "B": [[0.9, 0.1], [0.2, 0.8]]
+}
+\end{lstlisting}
+
+Las reglas son estas:
+
+\begin{itemize}
+  \item Hay al menos un estado y un símbolo, y los nombres no se repiten
+        dentro de su lista.
+  \item \texttt{pi} tiene \(N\) valores, \texttt{A} es de \(N\times N\) y
+        \texttt{B} es de \(N\times M\). Cada fila de \texttt{A} es la
+        distribución del estado siguiente, y cada fila de \texttt{B}, la de
+        los símbolos que emite ese estado.
+  \item Los valores son números finitos y no negativos. \texttt{pi} y cada
+        fila de \texttt{A} y de \texttt{B} suman \(1\) con tolerancia
+        absoluta de \(10^{-9}\). Es mucho más estricta que la de \(10^{-5}\)
+        de las CPT: tres cifras \(0{,}333333\) no bastan.
+\end{itemize}
+
+Las secuencias se escriben una por línea, con los símbolos separados por
+espacios. Las líneas en blanco se ignoran. Cada símbolo debe estar escrito
+igual que en \texttt{observaciones}, con las mismas mayúsculas, y no puede
+contener espacios, porque el espacio separa símbolos. Un símbolo fuera del
+alfabeto produce el aviso «Observación 'q' fuera del alfabeto ['x', 'y']».
+Con un JSON mal formado, el panel responde «El JSON del modelo no es válido»
+y no envía nada.
+
+\subsection{Resolver y leer el resultado}
+
+Sea cual sea el tipo, la respuesta empieza con un recuadro verde: el nombre
+del algoritmo y una frase que explica qué problema resuelve. Si el servidor
+envía un aviso, aparece debajo en un recuadro ámbar, el mismo estilo que el
+aviso de la pestaña de inferencia (secciones~\ref{sec:consultas} y
+\ref{sec:hmm-avisos}). Después viene el resultado, que depende del tipo.
+
+\subsubsection{Evaluación (Forward)}
+
+Se quiere la verosimilitud \(P(O\mid\lambda)\) de una secuencia
+\(O\) bajo el modelo, es decir, la suma de las probabilidades de todas las
+trayectorias de estados que pueden producirla. Por cada secuencia, el panel
+muestra una tarjeta con la secuencia en gris y dos líneas:
+
+\begin{itemize}
+  \item \texttt{log P(O|\(\lambda\))}: el logaritmo natural de la verosimilitud.
+  \item \texttt{P(O|\(\lambda\))}: la verosimilitud misma.
+\end{itemize}
+
+Ambas cifras salen con seis cifras significativas. Con secuencias largas,
+\(P(O\mid\lambda)\) puede quedar tan pequeña que se muestra como \(0\) por
+desbordamiento numérico; el logaritmo sigue siendo fiable, así que es la cifra
+que conviene comparar. Si la secuencia es imposible bajo el modelo, la tarjeta
+muestra \texttt{log P(O|\(\lambda\)) = \(-\infty\)} y \texttt{P(O|\(\lambda\)) = 0}, y
+el aviso de probabilidad cero aparece encima (sección~\ref{sec:hmm-avisos}). La respuesta del servidor incluye además la matriz
+\texttt{alfa} de Forward, escalada, que el panel no dibuja.
+
+\captura{ejemplos/hmm/evaluacion.png}{Panel HMM en modo Evaluación (Forward) con el modelo de clima y la secuencia Paraguas Paraguas Sin Sin Paraguas: \(\log P(O\mid\lambda)=-3{,}42505\) y \(P(O\mid\lambda)=0{,}0325476\).}{fig:hmm-eval}
+
+\subsubsection{Decodificación (Viterbi)}
+
+Se quiere la secuencia de estados ocultos más probable para las
+observaciones. A diferencia de Forward, Viterbi no suma sobre todas las
+trayectorias: se queda con la mejor. Cada tarjeta muestra la secuencia, la
+trayectoria de estados separada por flechas y una línea \texttt{log P}, que es
+el logaritmo de la probabilidad conjunta de esa trayectoria y las
+observaciones. Como una sola trayectoria no puede pesar más que la suma de
+todas, \texttt{log P} nunca supera al \texttt{log P(O|\(\lambda\))} de la evaluación de
+la misma secuencia. En la figura~\ref{fig:hmm-deco}, \(-4{,}26096\) es menor
+que \(-3{,}42505\) de la figura~\ref{fig:hmm-eval}. Si alguna secuencia es
+imposible bajo el modelo, su tarjeta dice «Probabilidad cero: no existe
+ninguna trayectoria de estados que produzca esta secuencia» en lugar de la
+trayectoria, y las demás secuencias se muestran con normalidad.
+
+\captura{ejemplos/hmm/decodificacion.png}{Panel HMM en modo Decodificación (Viterbi) con el mismo modelo y secuencia: la trayectoria más probable es Lluvioso \(\rightarrow\) Lluvioso \(\rightarrow\) Soleado \(\rightarrow\) Soleado \(\rightarrow\) Lluvioso, con log P = \(-4{,}26096\).}{fig:hmm-deco}
+
+\subsubsection{Aprendizaje (Baum-Welch)}
+
+Se quiere reestimar \(\pi\), \(A\) y \(B\) a partir de las secuencias. El modelo
+escrito en el panel es el punto de partida, y Baum-Welch lo mejora paso a paso
+hasta que la verosimilitud deja de cambiar o se agotan las iteraciones. El
+resultado es una sola tarjeta con:
+
+\begin{itemize}
+  \item \textbf{Iteraciones.} Cuántas se hicieron.
+  \item \textbf{log-verosimilitud.} Dos cifras separadas por una flecha: el
+        valor del modelo de partida y el del modelo aprendido. La
+        verosimilitud no baja de una iteración a otra, así que la segunda es
+        mayor o igual que la primera. El panel solo muestra esos dos extremos;
+        la respuesta del servidor trae el historial completo en
+        \texttt{historial}. Si el algoritmo llega al tope de iteraciones sin
+        converger, ese historial tiene una cifra más que iteraciones.
+  \item \textbf{pi, A y B.} El modelo aprendido, con los mismos estados y
+        símbolos que el de partida. \texttt{pi} sale con seis decimales y las
+        matrices sin ceros finales, por lo que un \(1\) o un \(0\) exactos
+        se ven como «1» y «0».
+\end{itemize}
+
+El panel no tiene campos para el número de iteraciones ni para la tolerancia:
+usa los valores por omisión del servidor, \(100\) iteraciones como máximo y una diferencia de
+log-verosimilitud menor que \(10^{-6}\) para detenerse. El resultado depende
+del modelo de partida, porque el algoritmo converge a un máximo local. Con
+pocos datos tiende a ajustarse en exceso: la figura~\ref{fig:hmm-apr} usa una
+sola secuencia de cinco símbolos, y el modelo aprendido acaba con
+probabilidades de \(0\) y de \(1\).
+
+\captura{ejemplos/hmm/aprendizaje.png}{Panel HMM en modo Aprendizaje (Baum-Welch) con el modelo de clima y una sola secuencia corta: 83 iteraciones y log-verosimilitud de \(-3{,}42505\) a \(-2{,}63731\). El modelo aprendido se ajusta en exceso, con \(\pi=(1,0)\) y ceros y unos en \(B\).}{fig:hmm-apr}
+
+\subsection{Semilla, simetría y avisos}
+\label{sec:hmm-avisos}
+
+\textbf{Semilla.} Es un entero opcional, de \(0\) a \(2^{32}-1\), que solo
+afecta a Baum-Welch. El campo \textbf{Semilla (opcional)} aparece en el panel
+únicamente con el tipo «Aprendizaje». Vacío, el algoritmo parte exactamente de
+los valores escritos y no se envía nada. Con un valor, el panel lo envía como
+\texttt{semilla}: antes de empezar se multiplica cada valor de \(\pi\), \(A\) y
+\(B\) por un factor aleatorio de entre \(1\) y \(1{,}1\) y se renormaliza; la
+misma semilla da siempre el mismo resultado. Sirve para romper simetrías y para
+reproducir una corrida. Si el campo no contiene un entero entre \(0\) y
+\(4294967295\), el panel lo indica sin enviar nada.
+
+El número máximo de iteraciones (\texttt{max\_iter}) y la tolerancia
+(\texttt{tol}) siguen sin tener campo: solo se pueden enviar llamando a
+\texttt{POST /api/hmm/solve} directamente, por ejemplo con el botón
+\textit{Try it out} de la documentación interactiva en
+\url{http://127.0.0.1:8000/docs}. Un cuerpo de ejemplo con los tres campos:
+
+\begin{lstlisting}[title={Cuerpo de POST /api/hmm/solve con los campos opcionales}]
+{
+  "tipo": "aprendizaje",
+  "modelo": {
+    "estados": ["E1", "E2"],
+    "observaciones": ["x", "y"],
+    "pi": [0.5, 0.5],
+    "A": [[0.5, 0.5], [0.5, 0.5]],
+    "B": [[0.5, 0.5], [0.5, 0.5]]
+  },
+  "secuencias": [["x", "y", "x", "x", "y", "y"]],
+  "max_iter": 200,
+  "tol": 1e-8,
+  "semilla": 7
+}
+\end{lstlisting}
+
+\textbf{Aviso de modelo simétrico.} Si el modelo de partida tiene dos estados
+intercambiables ---\(\pi\), \(A\) y \(B\) quedan idénticos al permutarlos, como
+en el cuerpo anterior, donde todo vale \(0{,}5\)--- y no se envía semilla,
+Baum-Welch no puede distinguirlos y el resultado es degenerado. El panel
+muestra entonces el aviso del servidor en el recuadro ámbar
+(figura~\ref{fig:hmm-simetrico}): el modelo «aprendido» sale igual que el de
+partida, con pocas iteraciones. Para resolverlo se escribe un entero en
+\textbf{Semilla (opcional)} y se pulsa de nuevo \textbf{Resolver}: con semilla
+el aviso desaparece y el algoritmo ya distingue los estados
+(figura~\ref{fig:hmm-semilla}).
+
+\captura{ejemplos/hmm/aviso_simetrico.png}{Aprendizaje con un modelo simétrico (todo vale 0,5) y sin semilla: el panel muestra el aviso en ámbar y el modelo aprendido queda igual que el de partida.}{fig:hmm-simetrico}
+
+\captura{ejemplos/hmm/con_semilla.png}{El mismo problema con la semilla 7: el aviso desaparece y el modelo aprendido ya distingue los dos estados.}{fig:hmm-semilla}
+
+\textbf{Aviso de probabilidad cero.} Una secuencia es imposible bajo el modelo
+cuando alguno de sus símbolos no puede producirse con las probabilidades de
+\(\pi\), \(A\) y \(B\). Por ejemplo, con \(\pi=(1,0)\), \(A\) y \(B\) iguales a
+la identidad, el estado \texttt{E1} solo emite \texttt{x}, y la secuencia
+\texttt{y} es imposible. En Evaluación y en Decodificación el servidor responde
+con éxito y el panel lo muestra así:
+
+\begin{itemize}
+  \item El aviso («La secuencia tiene probabilidad 0 bajo el modelo\ldots»)
+        aparece en el recuadro ámbar, encima de los resultados.
+  \item En Evaluación, la tarjeta de esa secuencia dice
+        \texttt{log P(O|\(\lambda\)) = \(-\infty\)} y \texttt{P(O|\(\lambda\)) = 0}
+        (figura~\ref{fig:hmm-cero-eval}).
+  \item En Decodificación, la tarjeta dice «Probabilidad cero: no existe
+        ninguna trayectoria de estados que produzca esta secuencia»
+        (figura~\ref{fig:hmm-cero-deco}). El panel no se rompe, y las demás
+        secuencias de la misma petición se muestran con normalidad.
+\end{itemize}
+
+\captura{ejemplos/hmm/prob_cero_evaluacion.png}{Evaluación de una secuencia imposible: el aviso de probabilidad cero, \(\log P(O\mid\lambda)=-\infty\) y \(P(O\mid\lambda)=0\).}{fig:hmm-cero-eval}
+
+\captura{ejemplos/hmm/prob_cero_decodificacion.png}{Decodificación de la misma secuencia imposible: el aviso y el mensaje de probabilidad cero en lugar de la trayectoria.}{fig:hmm-cero-deco}
+
+En Aprendizaje, en cambio, una secuencia imposible bajo el modelo de partida
+no produce resultado: el servidor la rechaza con el mensaje «La secuencia tiene
+probabilidad 0 bajo el modelo», que el panel muestra en el recuadro rojo de
+errores. Conviene revisar antes que \texttt{B} permita cada símbolo de las
+secuencias.
+
+\subsection{Límites y errores}
+
+El servidor acota el tamaño de cada petición. Si algún valor queda fuera de
+rango, responde con un error de esquema (código \(422\)) y el panel muestra
+«La petición no cumple el esquema esperado» seguido del campo y el motivo.
+
+\begin{table}[H]
+  \centering
+  \caption{Límites de \texttt{POST /api/hmm/solve}.}
+  \label{tab:hmm-limites}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Campo & Límite & Por omisión \\
+    \midrule
+    \texttt{max\_iter} & de \(1\) a \(1000\) & \(100\) \\
+    \texttt{tol} & mayor o igual que \(10^{-12}\) & \(10^{-6}\) \\
+    \texttt{semilla} & de \(0\) a \(2^{32}-1\) & sin semilla \\
+    \texttt{secuencias} & de \(1\) a \(100\) secuencias & --- \\
+    Observaciones por secuencia & hasta \(5000\) & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Por ejemplo, \texttt{max\_iter} igual a \(5000\) devuelve \(422\). Como el
+panel no envía \texttt{max\_iter} ni \texttt{tol}, esos dos límites solo se
+alcanzan por la API; el campo \textbf{Semilla} sí se valida en el panel. Los demás
+fallos llegan con el código \(400\) y el panel muestra el mensaje tal cual:
+una fila de \texttt{pi}, \texttt{A} o \texttt{B} que no suma \(1\), una matriz
+con la forma equivocada, un símbolo fuera del alfabeto o una secuencia vacía.
+Como el panel solo envía las secuencias que no están en blanco, la secuencia
+vacía solo se alcanza por la API.
+
+\section{Ejecutable de Windows}
+\label{sec:exe}
+
+Para usar BayesLab sin instalar Python, el proyecto se empaqueta como un
+ejecutable de Windows con PyInstaller. Es un ejecutable solo para Windows: en
+GNU/Linux y macOS el camino sigue siendo el de la
+sección~\ref{sec:metodo1}.
+
+\subsection{La carpeta BayesLab}
+
+El ejecutable no es un solo archivo, sino una carpeta llamada
+\texttt{BayesLab} que contiene:
+
+\begin{itemize}
+  \item \texttt{BayesLab.exe}, el programa que se abre.
+  \item La carpeta \texttt{\_internal}, con el intérprete de Python, las
+        bibliotecas, la interfaz compilada y los ejemplos de
+        \texttt{data/test\_networks/} y \texttt{data/test\_hmm/}.
+\end{itemize}
+
+\texttt{BayesLab.exe} y \texttt{\_internal} deben permanecer juntos. Sin
+\texttt{\_internal} el programa no arranca. Para moverlo o compartirlo se
+copia la carpeta \texttt{BayesLab} completa, por ejemplo comprimida en un
+solo archivo. El punto de entrada es \texttt{scripts/launcher.py}, que también
+se puede ejecutar con \texttt{python scripts/launcher.py} en desarrollo.
+
+\subsection{Cómo abrirlo}
+
+\begin{enumerate}
+  \item Abre la carpeta \texttt{BayesLab} y haz doble clic en
+        \texttt{BayesLab.exe}.
+  \item Se abre una ventana de consola con el mensaje «BayesLab en
+        http://127.0.0.1:8000 (cierra esta ventana para detenerlo)».
+  \item Un segundo y medio después se abre el navegador con la interfaz. Si no
+        se abre, escribe esa dirección a mano.
+\end{enumerate}
+
+El programa usa el primer puerto libre a partir del \(8000\), hasta veinte
+intentos; si el \(8000\) está ocupado, la dirección del mensaje será otra,
+como \texttt{http://127.0.0.1:8001}. Para detener BayesLab se cierra la ventana
+de la consola. Cerrar solo la pestaña del navegador no lo detiene.
+
+\subsection{Advertencia de SmartScreen}
+
+El ejecutable no está firmado digitalmente, así que Windows~SmartScreen puede
+bloquear la primera ejecución con un mensaje del tipo «Windows protegió su
+PC». Para continuar, pulsa \textbf{Más información} y después
+\textbf{Ejecutar de todos modos}. La advertencia depende de Windows, no de
+BayesLab, y solo conviene aceptarla si la carpeta viene de una fuente de
+confianza.
+
+\subsection{Dónde se guardan las redes}
+
+Con el ejecutable, \textbf{Guardar} escribe cada red en la carpeta
+\texttt{Documentos\textbackslash BayesLab\textbackslash redes}, con el nombre
+\texttt{red-AAAAMMDD-HHMMSS.json}. La carpeta se crea la primera vez que se
+guarda. Si Documentos está redirigida, por ejemplo a OneDrive, se usa la
+ubicación real. Como siempre, el navegador descarga además una copia del
+mismo JSON. La variable de entorno \texttt{BAYESLAB\_NETWORK\_DIR} sigue
+teniendo prioridad y cambia la carpeta de destino.
+
+Las redes de ejemplo se abren con \textbf{Cargar}, desde
+\texttt{\_internal\textbackslash data\textbackslash test\_networks}, dentro de
+la carpeta \texttt{BayesLab}. Los ejemplos del panel HMM vienen dentro de la
+interfaz y no necesitan archivos.
 
 \end{document}
