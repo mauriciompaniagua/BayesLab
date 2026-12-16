@@ -45,9 +45,9 @@ class VariableEliminationEngine:
     """Calcula distribuciones condicionales exactas sobre una red discreta.
 
     Si no se indica un orden, las variables ocultas se eliminan con
-    min-degree greedy sobre el grafo moral: en cada paso sale el de menor
-    grado actual, se añaden fill-ins entre sus vecinos y se actualiza el
-    grafo. A igual grado, el desempate es el nombre.
+    min-degree greedy sobre el grafo moral sin los nodos de evidencia: en
+    cada paso sale el de menor grado actual, se conectan todos sus vecinos
+    entre sí y se quita el nodo. A igual grado, el desempate es el nombre.
 
     Attributes:
         bayes_net: Red sobre la que se consulta.
@@ -110,7 +110,7 @@ class VariableEliminationEngine:
         2. Reduce cada factor con la evidencia.
         3. Elimina las variables que no están en la consulta ni en la evidencia.
         4. Si no hay un orden, usa min-degree greedy con fill-ins sobre el
-           grafo moral.
+           grafo moral sin los nodos de evidencia.
         5. Para cada variable oculta, multiplica los factores que la contienen
            y la marginaliza. Ese factor reemplaza a los que entraron al producto.
         6. Multiplica todos los factores que quedan, incluidos los constantes:
@@ -140,7 +140,7 @@ class VariableEliminationEngine:
         self._require_ready_network()
         hidden = self._hidden_variables(query_variables, evidence)
         order = (
-            self._default_elimination_order(hidden)
+            self._default_elimination_order(hidden, evidence)
             if elimination_order is None
             else elimination_order
         )
@@ -235,40 +235,48 @@ class VariableEliminationEngine:
         kept = set(query_variables) | set(evidence)
         return [name for name in nodes if name not in kept]
 
-    def _default_elimination_order(self, hidden: list[str]) -> list[str]:
+    def _default_elimination_order(
+        self,
+        hidden: list[str],
+        evidence: dict[str, str],
+    ) -> list[str]:
         """Ordena las variables ocultas con min-degree greedy y fill-ins.
 
-        El grafo moral quita la dirección de las aristas y conecta entre sí a
-        los padres de un mismo hijo. En cada paso se elimina la variable
-        oculta de menor grado actual —el grado cuenta también a consulta y
-        evidencia—, se casan los vecinos que aún quedan por eliminar y se
-        retira el nodo. A igual grado, el desempate es el nombre.
+        El grafo de trabajo tiene como nodos todas las variables que no son
+        evidencia (consulta y ocultas, también las que queden aisladas). Sus
+        aristas salen del alcance de cada CPT sin las variables de evidencia:
+        es el grafo moral sin los nodos de evidencia. En cada paso se elige la
+        variable oculta de menor grado actual; a igual grado, el desempate es
+        el nombre. Al elegirla se conectan entre sí todos sus vecinos, ocultos
+        o de consulta, y se quita el nodo.
 
         Args:
             hidden: Variables que se van a eliminar.
+            evidence: Variables observadas; no forman parte del grafo.
 
         Returns:
-            Esas mismas variables, en el orden greedy de eliminación.
+            Las variables de ``hidden``, en el orden greedy de eliminación.
         """
-        moral = nx.Graph()
-        moral.add_nodes_from(self.bayes_net.graph.nodes)
-        moral.add_edges_from(self.bayes_net.graph.edges)
-        for child in self.bayes_net.graph.nodes:
-            parents = list(self.bayes_net.graph.predecessors(child))
-            for index, left in enumerate(parents):
-                for right in parents[index + 1 :]:
-                    moral.add_edge(left, right)
+        working = nx.Graph()
+        working.add_nodes_from(
+            name for name in self.bayes_net.graph.nodes if name not in evidence
+        )
+        for factor in self.bayes_net.factors():
+            scope = [name for name in factor.variables if name not in evidence]
+            for index, left in enumerate(scope):
+                for right in scope[index + 1 :]:
+                    working.add_edge(left, right)
 
         remaining = set(hidden)
         order: list[str] = []
         while remaining:
-            name = min(remaining, key=lambda node: (int(moral.degree(node)), node))
+            name = min(remaining, key=lambda node: (int(working.degree(node)), node))
             order.append(name)
-            neighbors = [node for node in moral.neighbors(name) if node in remaining]
+            neighbors = list(working.neighbors(name))
             for index, left in enumerate(neighbors):
                 for right in neighbors[index + 1 :]:
-                    moral.add_edge(left, right)
-            moral.remove_node(name)
+                    working.add_edge(left, right)
+            working.remove_node(name)
             remaining.remove(name)
         return order
 

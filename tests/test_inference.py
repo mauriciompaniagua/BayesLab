@@ -20,6 +20,12 @@ la posterior de referencia es:
 
 from __future__ import annotations
 
+import itertools
+import math
+import random
+
+import networkx as nx
+import numpy as np
 import pytest
 
 from src.core.bayesian_net import BayesianNetwork
@@ -291,3 +297,240 @@ def test_tipos_invalidos(motor: VariableEliminationEngine) -> None:
         motor.query([LLUVIA], [])  # type: ignore[arg-type]
     with pytest.raises(ValueError, match="al menos una"):
         motor.query([], {})
+
+
+# ---------------------------------------------------------------------------
+# Orden min-degree por defecto: el grafo de trabajo excluye la evidencia.
+# ---------------------------------------------------------------------------
+
+
+def _orden_anterior(red: BayesianNetwork, ocultas: list[str]) -> list[str]:
+    """Reproduce el orden min-degree previo a la corrección, solo para comparar.
+
+    Ese orden dejaba los nodos de evidencia en el grafo (contaban en el grado y
+    creaban adyacencias falsas) y al eliminar una variable solo conectaba a los
+    vecinos ocultos.
+
+    Args:
+        red: Red consultada.
+        ocultas: Variables que se eliminan.
+
+    Returns:
+        Las variables ocultas en el orden que producía el código anterior.
+    """
+    grafo = red.graph
+    moral = nx.Graph()
+    moral.add_nodes_from(grafo.nodes)
+    moral.add_edges_from(grafo.edges)
+    for hijo in grafo.nodes:
+        padres = list(grafo.predecessors(hijo))
+        for i, izquierda in enumerate(padres):
+            for derecha in padres[i + 1 :]:
+                moral.add_edge(izquierda, derecha)
+    restantes = set(ocultas)
+    orden: list[str] = []
+    while restantes:
+        nombre = min(restantes, key=lambda nodo: (int(moral.degree(nodo)), nodo))
+        orden.append(nombre)
+        vecinos = [nodo for nodo in moral.neighbors(nombre) if nodo in restantes]
+        for i, izquierda in enumerate(vecinos):
+            for derecha in vecinos[i + 1 :]:
+                moral.add_edge(izquierda, derecha)
+        moral.remove_node(nombre)
+        restantes.remove(nombre)
+    return orden
+
+
+def _max_celdas(motor: VariableEliminationEngine, red: BayesianNetwork) -> int:
+    """Mayor producto (en celdas) que construyó la última consulta.
+
+    El producto de cada paso tiene como alcance la unión de ``input_scopes``.
+
+    Args:
+        motor: Motor que ya terminó una consulta.
+        red: Red consultada, para leer el tamaño de cada dominio.
+
+    Returns:
+        Número de celdas del factor intermedio más grande.
+    """
+    tamanos = {n: len(red.graph.nodes[n]["states"]) for n in red.graph.nodes}
+    return max(
+        math.prod(tamanos[v] for v in set().union(*paso.input_scopes))
+        for paso in motor.last_log
+    )
+
+
+def _posterior_por_enumeracion(
+    red: BayesianNetwork,
+    consulta: list[str],
+    evidencia: dict[str, str],
+) -> dict[tuple[str, ...], float]:
+    """Calcula ``P(consulta | evidencia)`` sumando la conjunta completa.
+
+    Args:
+        red: Red con todas sus CPT.
+        consulta: Variables consultadas.
+        evidencia: Estados observados.
+
+    Returns:
+        Probabilidad normalizada de cada combinación de estados de la consulta.
+    """
+    nombres = list(red.graph.nodes)
+    factores = red.factors()
+    dominios = [list(red.graph.nodes[n]["states"]) for n in nombres]
+    suma: dict[tuple[str, ...], float] = {}
+    for combo in itertools.product(*dominios):
+        asignacion = dict(zip(nombres, combo, strict=True))
+        if any(asignacion[n] != e for n, e in evidencia.items()):
+            continue
+        p = 1.0
+        for factor in factores:
+            p *= factor.get_value(asignacion)
+        clave = tuple(asignacion[n] for n in consulta)
+        suma[clave] = suma.get(clave, 0.0) + p
+    total = sum(suma.values())
+    return {clave: valor / total for clave, valor in suma.items()}
+
+
+def _posterior_del_motor(
+    motor: VariableEliminationEngine,
+    consulta: list[str],
+    evidencia: dict[str, str],
+    orden: list[str] | None,
+) -> dict[tuple[str, ...], float]:
+    """Consulta al motor y devuelve la posterior como diccionario.
+
+    Args:
+        motor: Motor sobre la red.
+        consulta: Variables consultadas.
+        evidencia: Estados observados.
+        orden: Orden explícito o ``None`` para el heurístico.
+
+    Returns:
+        Probabilidad de cada combinación de estados de la consulta.
+    """
+    factor = motor.query(consulta, evidencia, orden)
+    dominios = [factor.domain[n] for n in consulta]
+    return {
+        combo: factor.get_value(dict(zip(consulta, combo, strict=True)))
+        for combo in itertools.product(*dominios)
+    }
+
+
+def _red_regresion_orden() -> BayesianNetwork:
+    """Red fija hallada con una búsqueda aleatoria (semilla 80, 6 nodos).
+
+    Aristas: A->B, A->F, B->E, C->D, C->F, D->E. Con la consulta ``A`` y la
+    evidencia ``B, E, F`` quedan ocultas C y D. El orden anterior elimina C
+    primero y construye un producto sobre {A, C, D}; el nuevo elimina D primero
+    porque, sin los nodos de evidencia, D solo tiene a C de vecino.
+
+    Returns:
+        Red binaria con CPT fijas.
+    """
+    red = BayesianNetwork()
+    for nombre in "ABCDEF":
+        red.add_node(nombre, [SI, NO])
+    for padre, hijo in [("A", "B"), ("A", "F"), ("B", "E"), ("C", "D"), ("C", "F"), ("D", "E")]:
+        red.add_edge(padre, hijo)
+    red.set_cpt("A", [0.3, 0.7])
+    red.set_cpt("C", [0.6, 0.4])
+    red.set_cpt("B", [[0.8, 0.2], [0.25, 0.75]])
+    red.set_cpt("D", [[0.1, 0.9], [0.7, 0.3]])
+    # Ejes: A, C, F.
+    red.set_cpt("F", [[[0.9, 0.1], [0.4, 0.6]], [[0.5, 0.5], [0.15, 0.85]]])
+    # Ejes: B, D, E.
+    red.set_cpt("E", [[[0.95, 0.05], [0.3, 0.7]], [[0.6, 0.4], [0.2, 0.8]]])
+    return red
+
+
+def test_regresion_el_orden_nuevo_evita_un_factor_mas_grande() -> None:
+    """Con evidencia B, E, F el orden viejo cuesta 8 celdas y el nuevo 4."""
+    red = _red_regresion_orden()
+    motor = VariableEliminationEngine(red)
+    consulta, evidencia = ["A"], {"B": SI, "E": SI, "F": NO}
+
+    assert _orden_anterior(red, ["C", "D"]) == ["C", "D"]
+    motor.query(consulta, evidencia)
+    assert [paso.variable for paso in motor.last_log] == ["D", "C"]
+    nuevo = _max_celdas(motor, red)
+    motor.query(consulta, evidencia, _orden_anterior(red, ["C", "D"]))
+    viejo = _max_celdas(motor, red)
+
+    assert (viejo, nuevo) == (8, 4)
+
+
+def test_el_orden_por_defecto_devuelve_solo_las_ocultas() -> None:
+    """Sin la evidencia, D (vecino solo de C) sale antes que C, que ve a A y D."""
+    red = _red_regresion_orden()
+    motor = VariableEliminationEngine(red)
+    orden = motor._default_elimination_order(["C", "D"], {"B": SI, "E": SI, "F": NO})
+    assert orden == ["D", "C"]
+
+
+def _red_aleatoria(semilla: int) -> BayesianNetwork:
+    """Genera un DAG aleatorio de 4 a 8 nodos con CPT positivas.
+
+    Args:
+        semilla: Semilla del generador.
+
+    Returns:
+        Red con nodos de dos o tres estados y CPT normalizadas.
+    """
+    azar = random.Random(semilla)
+    cantidad = azar.randint(4, 8)
+    nombres = [f"V{i}" for i in range(cantidad)]
+    red = BayesianNetwork()
+    for nombre in nombres:
+        red.add_node(nombre, ["a", "b"] if azar.random() < 0.6 else ["a", "b", "c"])
+    for i in range(cantidad):
+        for j in range(i + 1, cantidad):
+            if azar.random() < 0.3:
+                red.add_edge(nombres[i], nombres[j])
+    for nombre in nombres:
+        padres = list(red.graph.predecessors(nombre))
+        forma = [len(red.graph.nodes[p]["states"]) for p in padres]
+        forma.append(len(red.graph.nodes[nombre]["states"]))
+        tabla = np.random.default_rng(azar.randrange(10**9)).random(forma) + 0.1
+        red.set_cpt(nombre, tabla / tabla.sum(axis=-1, keepdims=True))
+    return red
+
+
+@pytest.mark.parametrize("semilla", range(12))
+def test_cualquier_orden_valido_da_la_posterior_de_la_conjunta(semilla: int) -> None:
+    """El orden por defecto y varios órdenes aleatorios coinciden con la enumeración."""
+    red = _red_aleatoria(semilla)
+    azar = random.Random(1000 + semilla)
+    nombres = list(red.graph.nodes)
+    consulta = azar.sample(nombres, azar.randint(1, 2))
+    resto = [n for n in nombres if n not in consulta]
+    evidencia = {
+        n: azar.choice(red.graph.nodes[n]["states"])
+        for n in azar.sample(resto, azar.randint(0, min(3, len(resto))))
+    }
+    ocultas = [n for n in nombres if n not in consulta and n not in evidencia]
+    esperado = _posterior_por_enumeracion(red, consulta, evidencia)
+    motor = VariableEliminationEngine(red)
+
+    ordenes: list[list[str] | None] = [None]
+    for _ in range(5):
+        permutado = list(ocultas)
+        azar.shuffle(permutado)
+        ordenes.append(permutado)
+    for orden in ordenes:
+        obtenido = _posterior_del_motor(motor, consulta, evidencia, orden)
+        assert obtenido.keys() == esperado.keys()
+        for clave, valor in esperado.items():
+            assert obtenido[clave] == pytest.approx(valor, abs=1e-9)
+
+
+def test_la_regresion_coincide_con_la_conjunta_en_todos_los_ordenes() -> None:
+    """La red fija da la misma posterior con las dos permutaciones y con la heurística."""
+    red = _red_regresion_orden()
+    motor = VariableEliminationEngine(red)
+    evidencia = {"B": SI, "E": SI, "F": NO}
+    esperado = _posterior_por_enumeracion(red, ["A"], evidencia)
+    for orden in (None, ["C", "D"], ["D", "C"]):
+        obtenido = _posterior_del_motor(motor, ["A"], evidencia, orden)
+        for clave, valor in esperado.items():
+            assert obtenido[clave] == pytest.approx(valor, abs=1e-9)
