@@ -1046,7 +1046,7 @@ array /= sums
 return array
 \end{lstlisting}
 
-El épsilon de máquina de \texttt{float64} es \(2^{-52}\approx 2.22\times 10^{-16}\). La tolerancia \(10^{-5}\) está muchos órdenes por encima: absorbe el ruido de un decimal escrito en JSON, como una fila que suma \(0.999999\), y rechaza una fila realmente rota, como \([0.5,\ 0.2]\). No es un umbral de cancelación catastrófica. Los factores intermedios no se normalizan en cada paso, así que sus celdas son potenciales: en la red de diez nodos las sumas de \(\tau\) valen \(2\), \(1\), \(1\), \(2\), \(4\), \(4\), \(2\) y \(1\), no \(1\) hasta el cierre. Con a lo más diez variables y las CPT de las redes de prueba, cuyos valores no nulos se mantienen lejos de \(10^{-300}\), esos productos no se acercan al subdesbordamiento de \texttt{float64}, que empieza cerca de \(10^{-308}\). El caso que el motor sí corta es el de masa nula: \texttt{normalize} se niega a dividir cuando la suma no es estrictamente positiva, y \texttt{\_posterior} traduce esa excepción a evidencia de probabilidad cero.
+El épsilon de máquina de \texttt{float64} es \(2^{-52}\approx 2.22\times 10^{-16}\). La tolerancia \(10^{-5}\) está muchos órdenes por encima: absorbe el ruido de un decimal escrito en JSON, como una fila que suma \(0.999999\), y rechaza una fila realmente rota, como \([0.5,\ 0.2]\). No es un umbral de cancelación catastrófica. Los factores intermedios no se normalizan en cada paso, así que sus celdas son potenciales: en la red de diez nodos las sumas de \(\tau\) valen \(1\), \(2\), \(1\), \(2\), \(2\), \(2\), \(2\) y \(1\), no \(1\) hasta el cierre. Con a lo más diez variables y las CPT de las redes de prueba, cuyos valores no nulos se mantienen lejos de \(10^{-300}\), esos productos no se acercan al subdesbordamiento de \texttt{float64}, que empieza cerca de \(10^{-308}\). El caso que el motor sí corta es el de masa nula: \texttt{normalize} se niega a dividir cuando la suma no es estrictamente positiva, y \texttt{\_posterior} traduce esa excepción a evidencia de probabilidad cero.
 
 \section{Descripción de la interfaz y funcionalidades}
 \label{sec:interfaz}
@@ -1108,22 +1108,22 @@ y el complemento es \(40/141\). A cuatro decimales ambas son \(0.7163\) y \(0.28
     \addlinespace
     Ciberseguridad \newline \texttt{red\_06}
       & $P(\text{Resiliencia}\mid\text{Ruido}{=}\text{Alto})$ \newline Robusto $0.6964$, Frágil $0.3036$
-      & $10$ & $0.0000$ & $3$ & $16$ & $1024$ \\
+      & $10$ & $0.0000$ & $2$ & $8$ & $1024$ \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-En la red de diez nodos el factor más grande tiene \(16\) celdas, frente a \(2^{10}=1024\) asignaciones de la conjunta. El cociente es \(64\). Con variables binarias, \(2^{w(\pi)+1}=2^{4}=16\) coincide con ese factor. El orden ejecutado es AtaqueSideChannel, ExposicionMitM, DecoherenciaCuantica, IntrusionPerimetro, CompromisoCifrado, FalloValidacion, DimensionClave y TasaErrorTransito. La evidencia es un nodo raíz, \(P(\text{RuidoTermico}{=}\text{Alto})=0.28\), y esa es la masa \(P(E)\) antes de normalizar.
+En la red de diez nodos el factor más grande tiene \(8\) celdas, frente a \(2^{10}=1024\) asignaciones de la conjunta. El cociente es \(128\). Con variables binarias, \(2^{w(\pi)+1}=2^{3}=8\) coincide con ese factor. El orden ejecutado es DecoherenciaCuantica, AtaqueSideChannel, ExposicionMitM, IntrusionPerimetro, TasaErrorTransito, FalloValidacion, CompromisoCifrado y DimensionClave. La evidencia es un nodo raíz, \(P(\text{RuidoTermico}{=}\text{Alto})=0.28\), y esa es la masa \(P(E)\) antes de normalizar.
 
 \subsubsection{Traza de factores en la red de diez nodos}
 
-La consulta es la posterior de ResilienciaProtocolo dado que RuidoTermico es Alto. El archivo es \path{red_06_ciberseguridad_10.json}. \(H\) tiene ocho variables. La moralización de~\eqref{eq:moral} añade cuatro aristas que el DAG no tenía: TasaErrorTransito con DimensionClave, padres de FalloValidacion; ExposicionMitM con AtaqueSideChannel, padres de IntrusionPerimetro; FalloValidacion con IntrusionPerimetro, padres de CompromisoCifrado; y CompromisoCifrado con DimensionClave, padres de ResilienciaProtocolo. RuidoTermico y DecoherenciaCuantica ya eran adyacentes, así que ser copadres de TasaErrorTransito no crea otra arista.
+La consulta es la posterior de ResilienciaProtocolo dado que RuidoTermico es Alto. El archivo es \path{red_06_ciberseguridad_10.json}. \(H\) tiene ocho variables. El grafo de trabajo tiene nueve nodos, las variables que no son evidencia, y trece aristas: las que salen de los alcances de las CPT sin RuidoTermico. Los grados iniciales son \(1\) para DecoherenciaCuantica, \(2\) para AtaqueSideChannel, ExposicionMitM y ResilienciaProtocolo, \(3\) para TasaErrorTransito y \(4\) para CompromisoCifrado, DimensionClave, FalloValidacion e IntrusionPerimetro.
 
-Sobre ese \(G^{m}\), el bucle de relleno de la consulta no inserta ninguna arista. Cada vez que \(N_{R}(Z)\) tenía dos o más vértices, el par ya estaba en el grafo. El mecanismo de la figura~\ref{fig:moral} está en el código y en esta corrida no dispara. El ancho que sí se paga es el de los productos. La tabla~\ref{tab:traza} es la bitácora de \texttt{return\_log=True}: los alcances entran en el orden en que \texttt{\_eliminate\_variable} los multiplica, \(\lvert\psi\rvert\) es el número de celdas del producto y \(\lvert\tau\rvert\) el de la tabla que reemplaza a esos factores. Las abreviaturas son AS, EM, DC, IP, CC, FV, DK, TE y RP para AtaqueSideChannel, ExposicionMitM, DecoherenciaCuantica, IntrusionPerimetro, CompromisoCifrado, FalloValidacion, DimensionClave, TasaErrorTransito y ResilienciaProtocolo. RuidoTermico no aparece en ningún alcance de entrada: la reducción lo dejó en la constante \(0.28\), y una constante no contiene la variable que el paso elimina.
+En cada paso el código conecta todos los vecinos de la variable elegida. En esta consulta todos esos pares ya eran aristas, de modo que ningún paso añade relleno. El tamaño de lo que se materializa se lee en la bitácora de \texttt{return\_log=True}, tabla~\ref{tab:traza}: los alcances entran en el orden en que \texttt{\_eliminate\_variable} los multiplica, \(\lvert\psi\rvert\) es el número de celdas del producto y \(\lvert\tau\rvert\) el de la tabla que reemplaza a esos factores. Las abreviaturas son DC, AS, EM, IP, TE, FV, CC, DK y RP para DecoherenciaCuantica, AtaqueSideChannel, ExposicionMitM, IntrusionPerimetro, TasaErrorTransito, FalloValidacion, CompromisoCifrado, DimensionClave y ResilienciaProtocolo. RuidoTermico no aparece en ningún alcance de entrada: la reducción lo dejó en la constante \(0.28\), y una constante no contiene la variable que el paso elimina.
 
 \begin{table}[H]
   \centering
-  \caption{Traza exacta de \texttt{red\_06} con evidencia RuidoTermico~=~Alto. La flecha indica el alcance de \(\tau\), el producto sin \(Z\). Las dos filas de \(16\) celdas son el máximo: \(2^{w(\pi)+1}=2^{4}=16\), frente a \(2^{10}=1024\).}
+  \caption{Traza exacta de \texttt{red\_06} con evidencia RuidoTermico~=~Alto. La flecha indica el alcance de \(\tau\), el producto sin \(Z\). Las cinco filas de \(8\) celdas son el máximo: \(2^{w(\pi)+1}=2^{3}=8\), frente a \(2^{10}=1024\).}
   \label{tab:traza}
   \scriptsize
   \setlength{\tabcolsep}{3pt}
@@ -1131,21 +1131,21 @@ Sobre ese \(G^{m}\), el bucle de relleno de la consulta no inserta ninguna arist
     \toprule
     Paso & $Z$ & Alcances de entrada y salida de $\tau$ & $\lvert\psi\rvert$ & $\lvert\tau\rvert$ & $\sum\tau$ \\
     \midrule
-    1 & AS & (AS), (EM, AS, IP) $\to$ (EM, IP) & 8 & 4 & 2 \\
-    2 & EM & (EM), (EM, IP) $\to$ (IP) & 4 & 2 & 1 \\
-    3 & DC & (DC), (DC, TE) $\to$ (TE) & 4 & 2 & 1 \\
+    1 & DC & (DC), (DC, TE) $\to$ (TE) & 4 & 2 & 1 \\
+    2 & AS & (AS), (EM, AS, IP) $\to$ (EM, IP) & 8 & 4 & 2 \\
+    3 & EM & (EM), (EM, IP) $\to$ (IP) & 4 & 2 & 1 \\
     4 & IP & (FV, IP, CC), (IP) $\to$ (FV, CC) & 8 & 4 & 2 \\
-    5 & CC & (CC, DK, RP), (FV, CC) $\to$ (DK, RP, FV) & 16 & 8 & 4 \\
-    6 & FV & (TE, DK, FV), (DK, RP, FV) $\to$ (TE, DK, RP) & 16 & 8 & 4 \\
-    7 & DK & (DK), (TE, DK, RP) $\to$ (TE, RP) & 8 & 4 & 2 \\
-    8 & TE & (TE), (TE, RP) $\to$ (RP) & 4 & 2 & 1 \\
+    5 & TE & (TE, DK, FV), (TE) $\to$ (DK, FV) & 8 & 4 & 2 \\
+    6 & FV & (FV, CC), (DK, FV) $\to$ (CC, DK) & 8 & 4 & 2 \\
+    7 & CC & (CC, DK, RP), (CC, DK) $\to$ (DK, RP) & 8 & 4 & 2 \\
+    8 & DK & (DK), (DK, RP) $\to$ (RP) & 4 & 2 & 1 \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-Las sumas de la última columna son las que devolvió \texttt{np.sum} sobre cada \(\tau\), impresas a seis decimales como enteros. No son distribuciones. Una CPT binaria suma \(1\) en cada combinación de padres; al quedar todavía una variable libre, la tabla entera suma una potencia de dos. El paso \(5\) es el primero que materializa \(16\) celdas. El grado moral de CompromisoCifrado en ese instante es \(3\), el mismo \(w(\pi)\) de la tabla~\ref{tab:resultados}, y \(2^{w(\pi)+1}=16\). El paso \(6\) vuelve a pedir \(16\) celdas aunque el grado moral de FalloValidacion, en el grafo que el heurístico mantiene, ya es \(2\). La diferencia tiene causa en el código: el relleno solo casa vértices de \(R\), y ResilienciaProtocolo es la consulta, así que no recibe arista hacia FalloValidacion cuando sale CompromisoCifrado. El factor \(\tau\) del paso \(5\), en cambio, sí conserva ResilienciaProtocolo junto con FalloValidacion y DimensionClave. Al multiplicarlo por la CPT de FalloValidacion entra también TasaErrorTransito. El tamaño que cuenta para la ecuación~\eqref{eq:costo} es el de esa tabla, \(16\), no el grado residual.
+Las sumas de la última columna son las que devolvió \texttt{np.sum} sobre cada \(\tau\), impresas a seis decimales como enteros. No son distribuciones. Una CPT binaria suma \(1\) en cada combinación de padres; al quedar todavía una variable libre, la tabla entera suma una potencia de dos. El paso \(2\) es el primero que materializa \(8\) celdas, y los pasos \(4\) a \(7\) vuelven a pedir ese tamaño. Ninguno pide más: el grado de la variable elegida nunca pasa de \(2\), el mismo \(w(\pi)\) de la tabla~\ref{tab:resultados}, y \(2^{w(\pi)+1}=8\). Ese es el tamaño que cuenta para la ecuación~\eqref{eq:costo}.
 
-El último \(\tau\), ya sobre ResilienciaProtocolo, vale \(0.6963919981736333\) para Robusto y \(0.30360800182636677\) para Frágil. Esas dos celdas suman \(1\). El producto final multiplica ese vector por la constante \(0.28\) de la evidencia y normaliza. La posterior que devuelve el motor coincide celda a celda con ese \(\tau\): la constante es \(P(E)\) y la división la cancela. A cuatro decimales la interfaz muestra \(0.6964\) y \(0.3036\). El cociente \(1024/16=64\) es el ahorro de no construir la conjunta de las diez binarias.
+El último \(\tau\), ya sobre ResilienciaProtocolo, vale \(0.6963919981736332\) para Robusto y \(0.3036080018263667\) para Frágil. Esas dos celdas suman \(1\). El producto final multiplica ese vector por la constante \(0.28\) de la evidencia y normaliza. La posterior que devuelve el motor coincide con ese \(\tau\) a la precisión de \texttt{float64}: la constante es \(P(E)\) y la división la cancela. A cuatro decimales la interfaz muestra \(0.6964\) y \(0.3036\). El cociente \(1024/8=128\) es el ahorro de no construir la conjunta de las diez binarias.
 
 La red \path{red_05_sensores_10.json} también carga y se infiere. No entra en la tabla porque el conjunto de evidencia pedido para este entregable es el de las cinco redes anteriores, con capturas en \path{ejemplos/}.
 
@@ -1245,7 +1245,7 @@ Josue Antonio Flores Cruz formó parte del registro inicial del equipo, pero cau
 
 \subsection{Conclusiones}
 
-BayesLab cierra el ciclo planteado en la sección~\ref{sec:intro}. Una red discreta de tres a diez nodos se dibuja en el navegador, se rechaza si deja de ser un DAG, se guarda en JSON y se consulta por eliminación de variables en el momento de la petición. La conjunta no se precalcula. En las cinco redes de la tabla~\ref{tab:resultados} la posterior de la interfaz y la del desarrollo analítico coinciden a cuatro decimales, con error absoluto \(0.0000\), y el factor más grande queda muy por debajo de \(2^{n}\): \(16\) celdas frente a \(1024\) en la red de ciberseguridad.
+BayesLab cierra el ciclo planteado en la sección~\ref{sec:intro}. Una red discreta de tres a diez nodos se dibuja en el navegador, se rechaza si deja de ser un DAG, se guarda en JSON y se consulta por eliminación de variables en el momento de la petición. La conjunta no se precalcula. En las cinco redes de la tabla~\ref{tab:resultados} la posterior de la interfaz y la del desarrollo analítico coinciden a cuatro decimales, con error absoluto \(0.0000\), y el factor más grande queda muy por debajo de \(2^{n}\): \(8\) celdas frente a \(1024\) en la red de ciberseguridad.
 
 El costo sigue siendo el de la ecuación~\eqref{eq:costo}. Dentro del tope de diez nodos binarios ese costo cabe en una interacción local. El borde del sistema está escrito en el código: dominios discretos, inferencia exacta, heurística min-degree y un servicio sin sesión pensado para la máquina del usuario.
 

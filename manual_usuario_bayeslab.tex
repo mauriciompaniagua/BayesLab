@@ -911,10 +911,13 @@ elimina las variables ocultas y normaliza el factor que queda sobre las
 variables de consulta.
 
 El orden de eliminación lo elige el servidor. Es el heurístico
-\textbf{min-degree} sobre el grafo moral: se quita la dirección de las
-aristas, se conectan entre sí los padres de un mismo hijo, y en cada paso
-sale la variable oculta de menor grado actual. A igual grado, el desempate es
-el nombre. El usuario no escribe ese orden; lo lee en el panel cuando la
+\textbf{min-degree} con relleno de aristas, sobre un grafo de trabajo. Sus
+nodos son las variables que no son evidencia, y sus aristas son los alcances
+de las CPT sin las variables de evidencia: dos variables quedan unidas si
+aparecen juntas en alguna CPT. En cada paso se elige la variable oculta de
+menor grado actual; a igual grado, el desempate es el nombre. Se conectan
+entre sí todos sus vecinos, sean ocultos o de consulta, y se elimina esa
+variable. El usuario no escribe ese orden; lo lee en el panel cuando la
 respuesta llega.
 
 Mientras el cálculo está en curso el botón muestra «Calculando…». Al
@@ -934,7 +937,7 @@ La respuesta se lee en tres bloques.
         \(P(\text{consulta}\mid\text{evidencia})\).
   \item \textbf{Orden de eliminación.} La secuencia de variables ocultas, de
         la primera que se sumó a la última, unidas por flechas. Es el orden
-        \texttt{min-degree} descrito arriba. Si la consulta y la evidencia
+        \texttt{min-degree} con relleno descrito arriba. Si la consulta y la evidencia
         cubren toda la red, no hay variables ocultas y el panel lo indica.
   \item \textbf{Bitácora.} Un paso por cada variable eliminada. El encabezado
         nombra la variable. Dentro se leen los factores que entraron al
