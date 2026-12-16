@@ -37,6 +37,7 @@ export default function HmmPanel() {
   const [resultado, setResultado] = useState(null);
   const [error, setError] = useState(null);
   const [pendiente, setPendiente] = useState(false);
+  const [semilla, setSemilla] = useState('');
 
   const cargar = (nombre) => {
     const e = EJEMPLOS[nombre];
@@ -46,6 +47,7 @@ export default function HmmPanel() {
     setSeqTxt(e.secuencias.map((s) => s.join(' ')).join('\n'));
     setResultado(null);
     setError(null);
+    setSemilla('');
   };
 
   const resolver = async () => {
@@ -59,9 +61,18 @@ export default function HmmPanel() {
       return;
     }
     const secuencias = seqTxt.split('\n').map((l) => l.trim().split(/\s+/).filter(Boolean)).filter((s) => s.length);
+    const cuerpo = { tipo, modelo, secuencias };
+    const texto = semilla.trim();
+    if (tipo === 'aprendizaje' && texto !== '') {
+      if (!/^\d+$/.test(texto) || Number(texto) > 2 ** 32 - 1) {
+        setError('La semilla debe ser un entero entre 0 y 4294967295.');
+        return;
+      }
+      cuerpo.semilla = Number(texto);
+    }
     setPendiente(true);
     try {
-      setResultado(await solveHmm({ tipo, modelo, secuencias }));
+      setResultado(await solveHmm(cuerpo));
     } catch (e) {
       setError(explainError(e));
     } finally {
@@ -85,6 +96,12 @@ export default function HmmPanel() {
         <textarea aria-label="Modelo HMM" className="h-64 rounded-md border border-zinc-200 p-2 font-mono text-xs" value={modeloTxt} onChange={(e) => setModeloTxt(e.target.value)} spellCheck={false} />
         <label className="text-xs font-medium text-zinc-500">Secuencia(s): una por línea, símbolos separados por espacios</label>
         <textarea aria-label="Secuencias" className="h-24 rounded-md border border-zinc-200 p-2 font-mono text-xs" value={seqTxt} onChange={(e) => setSeqTxt(e.target.value)} spellCheck={false} />
+        {tipo === 'aprendizaje' && (
+          <label className="flex items-center gap-2 text-xs font-medium text-zinc-500">
+            Semilla (opcional)
+            <input aria-label="Semilla" inputMode="numeric" placeholder="entero, p. ej. 7" className="h-7 w-40 rounded-md border border-zinc-200 px-1.5 font-mono text-xs font-normal text-zinc-700" value={semilla} onChange={(e) => setSemilla(e.target.value)} />
+          </label>
+        )}
         <button type="button" className="btn btn-accent" onClick={resolver} disabled={pendiente}>
           {pendiente ? 'Resolviendo…' : 'Resolver'}
         </button>
@@ -99,18 +116,27 @@ export default function HmmPanel() {
               <p><strong>Algoritmo:</strong> {resultado.algoritmo}</p>
               <p className="mt-1">{resultado.explicacion}</p>
             </div>
+            {resultado.aviso && (
+              <p role="status" className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800">{resultado.aviso}</p>
+            )}
             {resultado.tipo === 'evaluacion' && resultado.resultados.map((r, i) => (
               <div key={i} className="rounded-md border border-zinc-200 p-2 font-mono text-xs">
                 <p className="text-zinc-500">{r.secuencia.join(' ')}</p>
-                <p>log P(O|λ) = {fmt(r.log_verosimilitud)}</p>
-                <p>P(O|λ) = {fmt(r.probabilidad)}</p>
+                <p>log P(O|λ) = {r.log_verosimilitud === null ? '−∞' : fmt(r.log_verosimilitud)}</p>
+                <p>P(O|λ) = {r.probabilidad === 0 ? '0' : fmt(r.probabilidad)}</p>
               </div>
             ))}
             {resultado.tipo === 'decodificacion' && resultado.resultados.map((r, i) => (
               <div key={i} className="rounded-md border border-zinc-200 p-2 font-mono text-xs">
                 <p className="text-zinc-500">{r.secuencia.join(' ')}</p>
-                <p>{r.estados.join(' → ')}</p>
-                <p>log P = {r.log_probabilidad === null ? '-∞' : fmt(r.log_probabilidad)}</p>
+                {r.estados === null ? (
+                  <p>Probabilidad cero: no existe ninguna trayectoria de estados que produzca esta secuencia.</p>
+                ) : (
+                  <>
+                    <p>{r.estados.join(' → ')}</p>
+                    <p>log P = {r.log_probabilidad === null ? '−∞' : fmt(r.log_probabilidad)}</p>
+                  </>
+                )}
               </div>
             ))}
             {resultado.tipo === 'aprendizaje' && (
