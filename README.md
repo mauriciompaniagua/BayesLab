@@ -141,6 +141,8 @@ La de la API y de `data/test_networks/` separa las tablas en `cpts`:
 }
 ```
 
+`BayesianNetwork.load_json` acepta las dos presentaciones y las valida igual que la API (la lista `cpts` debe cubrir todos los nodos que no traigan su CPT embebida; las claves desconocidas se rechazan). Si `variables` de una CPT es una permutación de sus padres, la tabla se transpone al orden de la red.
+
 La que escribe **Guardar**, producida por `BayesianNetwork.to_dict`, embebe la CPT en cada nodo (`cpt` es `null` si todavía no hay tabla) y no trae la lista `cpts`. `values` va en orden C: el último eje es el estado del nodo y los anteriores son sus padres, en el orden de las aristas.
 
 Restricciones que vuelve a aplicar el servidor al cargar o al inferir:
@@ -196,13 +198,20 @@ Además de las redes bayesianas, BayesLab resuelve los tres problemas clásicos 
 }
 ```
 
-`pi` y cada fila de `A` y `B` deben sumar 1 (tolerancia `1e-9`) y no tener negativos. `max_iter` y `tol` son opcionales y solo se usan en `aprendizaje`. Un modelo inválido, un símbolo fuera del alfabeto o una secuencia vacía responden `400`; un `tipo` desconocido o un JSON mal formado, `422`.
+`pi` y cada fila de `A` y `B` deben sumar 1 (tolerancia `1e-9`) y no tener negativos. `max_iter` (1 a 1000), `tol` (≥ 1e-12) y `semilla` (entero ≥ 0, perturbación reproducible del modelo inicial) son opcionales y solo se usan en `aprendizaje`. Se aceptan como máximo 100 secuencias de 5000 observaciones cada una; fuera de esos límites la API responde `422`. Un modelo inválido, un símbolo fuera del alfabeto o una secuencia vacía responden `400`; un `tipo` desconocido o un JSON mal formado, `422`.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/hmm/solve \
   -H "Content-Type: application/json" \
   -d '{"tipo":"decodificacion","modelo":{"estados":["Lluvioso","Soleado"],"observaciones":["Paraguas","Sin"],"pi":[0.6,0.4],"A":[[0.7,0.3],[0.4,0.6]],"B":[[0.9,0.1],[0.2,0.8]]},"secuencias":[["Paraguas","Sin","Paraguas"]]}'
 ```
+
+Notas de interpretación:
+
+- La `alfa` que devuelve `evaluacion` es la **escalada** (cada fila normalizada a suma 1), no P(o₁…o_t, s_t); la verosimilitud está en `log_verosimilitud` y `probabilidad`.
+- El suavizado de 1e-12 que aplica Baum-Welch en cada reestimación **elimina los ceros estructurales** declarados en π, A o B: un cero del modelo inicial deja de serlo en el modelo aprendido.
+- Si la secuencia tiene probabilidad 0 bajo el modelo, la API responde `200` con `probabilidad: 0`, `log_verosimilitud`/`log_probabilidad` nulos, `estados: null` (en `decodificacion`) y un campo `aviso`.
+- Baum-Welch desde un modelo simétrico (estados intercambiables) no distingue los estados; sin `semilla` la respuesta trae un `aviso`. El último valor de `historial` es la log-verosimilitud del modelo devuelto, por lo que `historial` puede tener una entrada más que `iteraciones`.
 
 Ejemplos listos en `data/test_hmm/` (`clima_paraguas.json`, `tres_estados.json`, `aprendizaje_clima.json`); se pueden enviar con `curl -d @archivo.json`.
 

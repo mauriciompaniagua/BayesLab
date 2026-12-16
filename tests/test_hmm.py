@@ -80,7 +80,7 @@ def test_viterbi_sin_warnings_con_log_cero() -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         camino, log_v = modelo.viterbi(["v", "u"])
-    assert log_v == -math.inf and len(camino) == 2
+    assert log_v == -math.inf and camino is None
 
 
 def test_forward_secuencia_larga_finita() -> None:
@@ -101,7 +101,8 @@ def test_baum_welch_monotono_y_filas_suman_1() -> None:
         [[0.6, 0.4], [0.5, 0.5]], [[0.6, 0.4], [0.4, 0.6]],
     )
     aprendido, historial, n = inicial.baum_welch([obs, obs[:80]], max_iter=50, tol=1e-9)
-    assert n == len(historial) >= 2
+    # Con max_iter agotado el historial incluye además el modelo final.
+    assert len(historial) - n in (0, 1) and len(historial) >= 2
     assert all(b >= a - 1e-9 for a, b in zip(historial, historial[1:]))
     assert np.allclose(aprendido.A.sum(axis=1), 1.0)
     assert np.allclose(aprendido.B.sum(axis=1), 1.0)
@@ -157,3 +158,69 @@ def test_ejemplo_calculado_a_mano() -> None:
     camino, log_v = m.viterbi(["a", "b", "a"])
     assert camino == ["S1", "S1", "S1"]
     assert math.exp(log_v) == pytest.approx(0.02592, abs=1e-12)
+
+
+# ------------------------------------------------------- auditoría: casos límite
+def _modelo_prob_cero() -> HMM:
+    return HMM(["a", "b"], ["x", "y"], [1, 0], [[1, 0], [0, 1]], [[1, 0], [0, 1]])
+
+
+def test_forward_prob_cero_devuelve_cero_sin_error() -> None:
+    log_p, p, alfa = _modelo_prob_cero().forward(["y"])
+    assert log_p == -math.inf and p == 0.0
+    assert alfa.shape == (1, 2) and np.all(np.isfinite(alfa))
+
+
+def test_forward_prob_cero_a_mitad_de_secuencia() -> None:
+    log_p, p, alfa = _modelo_prob_cero().forward(["x", "x", "y", "x"])
+    assert log_p == -math.inf and p == 0.0
+    assert alfa.shape == (4, 2) and np.all(np.isfinite(alfa))
+
+
+def test_viterbi_prob_cero_devuelve_none() -> None:
+    camino, log_p = _modelo_prob_cero().viterbi(["y"])
+    assert camino is None and log_p == -math.inf
+
+
+def test_baum_welch_prob_cero_sigue_siendo_error() -> None:
+    with pytest.raises(ValueError, match="probabilidad 0"):
+        _modelo_prob_cero().baum_welch([["y"]])
+
+
+def _loglik(modelo: HMM, seqs: list[list[str]]) -> float:
+    return sum(modelo.forward(s)[0] for s in seqs)
+
+
+@pytest.mark.parametrize("max_iter,tol", [(3, 1e-30), (1, 1e-30), (200, 1e-6)])
+def test_baum_welch_historial_final_es_el_del_modelo_devuelto(max_iter, tol) -> None:
+    modelo, secuencias = _hmms()[1]
+    inicial = HMM(
+        modelo.estados, modelo.observaciones,
+        [0.4, 0.4, 0.2],
+        [[0.4, 0.3, 0.3], [0.3, 0.4, 0.3], [0.3, 0.3, 0.4]],
+        [[0.5, 0.3, 0.2], [0.2, 0.5, 0.3], [0.3, 0.2, 0.5]],
+    )
+    aprendido, historial, _ = inicial.baum_welch(secuencias, max_iter=max_iter, tol=tol)
+    assert historial[-1] == pytest.approx(_loglik(aprendido, secuencias), abs=1e-9)
+    assert np.all(np.diff(historial) >= -1e-9)
+
+
+def test_es_simetrico() -> None:
+    uniforme = HMM(["a", "b"], ["x", "y"], [.5, .5], [[.5, .5], [.5, .5]], [[.5, .5], [.5, .5]])
+    assert uniforme.es_simetrico()
+    assert not _hmms()[0][0].es_simetrico()
+    # Un solo estado no tiene simetría que romper.
+    assert not HMM(["a"], ["x"], [1.0], [[1.0]], [[1.0]]).es_simetrico()
+
+
+def test_baum_welch_simetrico_sin_semilla_no_distingue_estados() -> None:
+    uniforme = HMM(["a", "b"], ["x", "y"], [.5, .5], [[.5, .5], [.5, .5]], [[.5, .5], [.5, .5]])
+    seqs = [list("xyxxyyxxxy")] * 3
+    sin, _, _ = uniforme.baum_welch(seqs)
+    assert np.allclose(sin.B[0], sin.B[1])
+    con, _, _ = uniforme.baum_welch(seqs, semilla=3)
+    assert not np.allclose(con.B[0], con.B[1], atol=1e-3)
+    otra, _, _ = uniforme.baum_welch(seqs, semilla=3)
+    np.testing.assert_array_equal(con.B, otra.B)
+    distinta, _, _ = uniforme.baum_welch(seqs, semilla=4)
+    assert not np.array_equal(con.B, distinta.B)

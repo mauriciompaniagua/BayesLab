@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import itertools
 import logging
+import math
 import os
 import sys
 from datetime import datetime
@@ -55,7 +56,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from typing import Literal
+from typing import Annotated, Literal
 
 from src.core.bayesian_net import BayesianNetwork, CycleError
 from src.core.factor import Factor
@@ -762,6 +763,19 @@ def infer(request: InferenceRequest) -> InferenceResponse:
     )
 
 
+HMM_MAX_SECUENCIAS = 100
+HMM_MAX_OBSERVACIONES = 5000
+_AVISO_PROB_CERO = (
+    "La secuencia tiene probabilidad 0 bajo el modelo: algún símbolo es "
+    "imposible dadas π, A y B. No existe trayectoria de estados posible."
+)
+_AVISO_SIMETRICO = (
+    "El modelo inicial es simétrico (estados intercambiables) y no se indicó "
+    "'semilla': Baum-Welch no puede distinguir los estados y el resultado "
+    "será degenerado. Envía 'semilla' para romper la simetría."
+)
+
+
 class HMMModelPayload(BaseModel):
     """Parámetros λ = (π, A, B) de un HMM discreto."""
 
@@ -781,9 +795,12 @@ class HMMRequest(BaseModel):
 
     tipo: Literal["evaluacion", "decodificacion", "aprendizaje"]
     modelo: HMMModelPayload
-    secuencias: list[list[str]] = Field(..., min_length=1)
-    max_iter: int | None = Field(default=None, ge=1, le=10000)
-    tol: float | None = Field(default=None, gt=0)
+    secuencias: list[Annotated[list[str], Field(max_length=HMM_MAX_OBSERVACIONES)]] = Field(
+        ..., min_length=1, max_length=HMM_MAX_SECUENCIAS
+    )
+    max_iter: int | None = Field(default=None, ge=1, le=1000)
+    tol: float | None = Field(default=None, ge=1e-12)
+    semilla: int | None = Field(default=None, ge=0, le=2**32 - 1)
 
 
 _HMM_ALGORITMOS = {
@@ -822,18 +839,28 @@ def _solve_hmm(request: HMMRequest) -> dict[str, Any]:
         respuesta["resultados"] = []
         for seq in request.secuencias:
             log_p, p, alfa = hmm.forward(seq)
+            imposible = log_p == float("-inf")
             respuesta["resultados"].append(
-                {"secuencia": seq, "log_verosimilitud": log_p, "probabilidad": p, "alfa": alfa.tolist()}
+                {
+                    "secuencia": seq,
+                    "log_verosimilitud": None if imposible else log_p,
+                    "probabilidad": p,
+                    "alfa": alfa.tolist(),
+                    "aviso": _AVISO_PROB_CERO if imposible else None,
+                }
             )
     elif request.tipo == "decodificacion":
         respuesta["resultados"] = []
         for seq in request.secuencias:
             camino, log_p = hmm.viterbi(seq)
+            imposible = camino is None
             respuesta["resultados"].append(
                 {
                     "secuencia": seq,
                     "estados": camino,
-                    "log_probabilidad": None if log_p == float("-inf") else log_p,
+                    "log_probabilidad": None if imposible else log_p,
+                    "probabilidad": 0.0 if imposible else math.exp(log_p),
+                    "aviso": _AVISO_PROB_CERO if imposible else None,
                 }
             )
     else:
@@ -841,10 +868,15 @@ def _solve_hmm(request: HMMRequest) -> dict[str, Any]:
             request.secuencias,
             max_iter=request.max_iter or 100,
             tol=request.tol or 1e-6,
+            semilla=request.semilla,
         )
+        if request.semilla is None and hmm.es_simetrico():
+            respuesta["aviso"] = _AVISO_SIMETRICO
         respuesta.update(
             {"modelo": aprendido.to_dict(), "historial": historial, "iteraciones": iteraciones}
         )
+    if request.tipo != "aprendizaje" and any(r["aviso"] for r in respuesta["resultados"]):
+        respuesta["aviso"] = _AVISO_PROB_CERO
     return respuesta
 
 

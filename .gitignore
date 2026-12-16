@@ -5,6 +5,9 @@ __pycache__/
 venv/
 env/
 /dist/
+
+# Redes que la API guarda en desarrollo (no afecta data/test_networks ni data/test_hmm)
+/data/networks/
 build/
 .pytest_cache/
 .vscode/

@@ -87,22 +87,43 @@ class HMM:
                 f"Observación {error.args[0]!r} fuera del alfabeto {self.observaciones}."
             ) from None
 
-    def _forward_escalado(self, o: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    def _forward_escalado(
+        self, o: np.ndarray, estricto: bool = True
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Forward escalado. Con ``estricto=False`` una probabilidad 0 no lanza
+        error: ``c`` queda en 0 desde el primer paso imposible y ``alfa`` en
+        ceros desde ahí."""
         T, N = len(o), len(self.estados)
         alfa = np.zeros((T, N))
         c = np.zeros(T)
         a = self.pi * self.B[:, o[0]]
-        c[0] = a.sum()
-        if c[0] <= 0:
-            raise ValueError("La secuencia tiene probabilidad 0 bajo el modelo.")
-        alfa[0] = a / c[0]
-        for t in range(1, T):
-            a = (alfa[t - 1] @ self.A) * self.B[:, o[t]]
+        for t in range(T):
+            if t > 0:
+                a = (alfa[t - 1] @ self.A) * self.B[:, o[t]]
             c[t] = a.sum()
             if c[t] <= 0:
-                raise ValueError("La secuencia tiene probabilidad 0 bajo el modelo.")
+                if estricto:
+                    raise ValueError("La secuencia tiene probabilidad 0 bajo el modelo.")
+                c[t] = 0.0
+                return alfa, c
             alfa[t] = a / c[t]
         return alfa, c
+
+    def es_simetrico(self) -> bool:
+        """Indica si dos estados son intercambiables (π, A y B idénticos al
+        permutarlos). Baum-Welch no distingue esos estados desde ahí."""
+        N = len(self.estados)
+        for i in range(N):
+            for j in range(i + 1, N):
+                p = list(range(N))
+                p[i], p[j] = j, i
+                if (
+                    np.allclose(self.pi, self.pi[p])
+                    and np.allclose(self.A, self.A[np.ix_(p, p)])
+                    and np.allclose(self.B, self.B[p])
+                ):
+                    return True
+        return False
 
     def forward(self, obs: Sequence[str]) -> tuple[float, float, np.ndarray]:
         """Algoritmo hacia adelante con escalamiento.
@@ -110,17 +131,24 @@ class HMM:
         Returns:
             ``(log P(O|λ), P(O|λ), alfa escalada)``. ``P`` puede ser 0.0 por
             underflow en secuencias largas; el logaritmo es siempre fiable.
+            Si la secuencia es imposible bajo el modelo devuelve
+            ``(-inf, 0.0, alfa)``, con ``alfa`` en ceros desde el primer paso
+            imposible, sin lanzar error.
         """
         o = self._codificar(obs)
-        alfa, c = self._forward_escalado(o)
+        alfa, c = self._forward_escalado(o, estricto=False)
+        if np.any(c <= 0):
+            return -np.inf, 0.0, alfa
         log_p = float(np.sum(np.log(c)))
         return log_p, float(np.exp(log_p)), alfa
 
-    def viterbi(self, obs: Sequence[str]) -> tuple[list[str], float]:
+    def viterbi(self, obs: Sequence[str]) -> tuple[list[str] | None, float]:
         """Trayectoria de estados más probable, calculada en logaritmos.
 
         Returns:
-            ``(estados, log-probabilidad conjunta máxima)``.
+            ``(estados, log-probabilidad conjunta máxima)``. Si la secuencia
+            es imposible bajo el modelo no existe trayectoria y devuelve
+            ``(None, -inf)``.
         """
         o = self._codificar(obs)
         T, N = len(o), len(self.estados)
@@ -135,6 +163,8 @@ class HMM:
             delta[t] = cand[psi[t], np.arange(N)] + lB[:, o[t]]
         ultimo = int(np.argmax(delta[-1]))
         mejor = float(delta[-1, ultimo])
+        if mejor == -np.inf:
+            return None, -np.inf
         camino = [ultimo]
         for t in range(T - 1, 0, -1):
             camino.append(int(psi[t, camino[-1]]))
@@ -158,13 +188,19 @@ class HMM:
     ) -> tuple["HMM", list[float], int]:
         """Reestima π, A y B (EM) a partir de una o varias secuencias.
 
-        Parte de los parámetros actuales del modelo; ``semilla`` no altera
-        la inicialización (es determinista) y solo se acepta por
-        compatibilidad: si se indica, se añade ruido pequeño reproducible a
-        los parámetros de partida para romper simetrías.
+        Parte de los parámetros actuales del modelo. Sin ``semilla`` la
+        inicialización es determinista; con ella se añade ruido pequeño y
+        reproducible a π, A y B de partida para romper simetrías (un modelo
+        con estados intercambiables, ver :meth:`es_simetrico`, no los
+        distingue sin ese ruido).
 
         Returns:
-            ``(HMM aprendido, log-verosimilitud por iteración, iteraciones)``.
+            ``(HMM aprendido, historial, iteraciones)``. ``historial`` guarda
+            la log-verosimilitud del modelo de cada iteración y su último
+            valor es siempre la del modelo devuelto: si el bucle llega a
+            ``max_iter`` sin converger, el modelo ya recibió una última
+            actualización y se añade su valor, de modo que ``historial`` tiene
+            entonces ``iteraciones + 1`` elementos.
         """
         if max_iter < 1:
             raise ValueError("max_iter debe ser al menos 1.")
@@ -186,7 +222,9 @@ class HMM:
         modelo = HMM(self.estados, self.observaciones, pi, A, B)
         historial: list[float] = []
         iteraciones = 0
+        evaluado = False
         for _ in range(max_iter):
+            evaluado = True
             num_pi = np.zeros(N)
             num_A = np.zeros((N, N))
             num_B = np.zeros((N, M))
@@ -210,6 +248,7 @@ class HMM:
             iteraciones += 1
             if len(historial) > 1 and abs(historial[-1] - historial[-2]) < tol:
                 break
+            evaluado = False
             n_pi = num_pi + _SUAVIZADO
             n_A = num_A + _SUAVIZADO
             n_B = num_B + _SUAVIZADO
@@ -219,6 +258,10 @@ class HMM:
                 n_pi / n_pi.sum(),
                 n_A / n_A.sum(axis=1, keepdims=True),
                 n_B / n_B.sum(axis=1, keepdims=True),
+            )
+        if not evaluado:
+            historial.append(
+                sum(float(np.sum(np.log(modelo._forward_escalado(o)[1]))) for o in seqs)
             )
         return modelo, historial, iteraciones
 

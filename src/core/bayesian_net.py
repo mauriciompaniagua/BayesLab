@@ -210,8 +210,13 @@ class BayesianNetwork:
                     "cpt": self._cpt_record(name),
                 }
             )
+        # Agrupadas por hijo y en el orden de sus padres: ``graph.edges`` las
+        # ordena por nodo origen y al recargar cambiaría el orden de los ejes
+        # de las CPT.
         edges = [
-            {"parent": parent, "child": child} for parent, child in self.graph.edges
+            {"parent": parent, "child": child}
+            for child in self.graph.nodes
+            for parent in self.graph.predecessors(child)
         ]
         return {"nodes": nodes, "edges": edges}
 
@@ -236,6 +241,13 @@ class BayesianNetwork:
             raise TypeError("data debe ser un diccionario.")
         if "nodes" not in data or "edges" not in data:
             raise ValueError("El diccionario debe incluir 'nodes' y 'edges'.")
+        unknown = sorted(str(key) for key in set(data) - {"nodes", "edges", "cpts"})
+        if unknown:
+            raise ValueError(
+                "El diccionario contiene claves desconocidas: "
+                + ", ".join(repr(key) for key in unknown)
+                + ". Las permitidas son 'nodes', 'edges' y 'cpts'."
+            )
         node_entries = data["nodes"]
         edge_entries = data["edges"]
         if not isinstance(node_entries, list) or not isinstance(edge_entries, list):
@@ -249,12 +261,24 @@ class BayesianNetwork:
             cls._read_edge(entry, index) for index, entry in enumerate(edge_entries)
         ]
 
+        external = (
+            cls._read_cpt_list(data["cpts"], parsed_nodes) if "cpts" in data else None
+        )
+
         network = cls()
         for name, states, position, _cpt in parsed_nodes:
             network.add_node(name, states, position)
         for parent, child in parsed_edges:
             network.add_edge(parent, child)
         for name, _states, _position, cpt in parsed_nodes:
+            if external is not None and name in external:
+                if cpt is not None:
+                    raise ValueError(
+                        f"La CPT de {name!r} aparece en el nodo y en 'cpts'."
+                    )
+                cpt = external[name]
+                if cpt["variables"] is None:
+                    cpt = {**cpt, "variables": network._parents(name) + [name]}
             if cpt is not None:
                 network._restore_cpt(name, cpt)
         if not nx.is_directed_acyclic_graph(network.graph):
@@ -331,21 +355,47 @@ class BayesianNetwork:
     def _restore_cpt(self, name: str, cpt: dict[str, Any]) -> None:
         """Vuelve a instalar una CPT ya leída del diccionario serializado.
 
+        Si ``variables`` es una permutación de los ejes esperados
+        ``[*padres, nodo]`` (con el nodo al final), la tabla se transpone al
+        orden de padres de la red: el significado de cada celda no cambia.
+
         Args:
             name: Nodo dueño de la tabla.
             cpt: Registro con ``variables`` y ``values``.
 
         Raises:
-            ValueError: Si las variables guardadas no coinciden con los
-                padres actuales del nodo.
+            ValueError: Si las variables guardadas no son los padres actuales
+                del nodo, o la forma de la tabla no coincide con ellas.
         """
         expected = self._parents(name) + [name]
-        if cpt["variables"] != expected:
-            raise ValueError(
-                f"La CPT de {name!r} está definida sobre {cpt['variables']}, "
-                f"pero la estructura de padres exige {expected}."
-            )
-        self.set_cpt(name, cpt["values"])
+        declared = list(cpt["variables"])
+        values = cpt["values"]
+        if declared != expected:
+            if (
+                len(declared) != len(set(declared))
+                or declared[-1:] != [name]
+                or set(declared) != set(expected)
+            ):
+                raise ValueError(
+                    f"La CPT de {name!r} está definida sobre {declared}, "
+                    f"pero la estructura de padres exige {expected}."
+                )
+            shape = tuple(len(self._states(variable)) for variable in declared)
+            try:
+                array = np.asarray(values, dtype=np.float64)
+            except (TypeError, ValueError) as error:
+                raise TypeError("cpt_values debe contener números.") from error
+            if array.shape != shape:
+                if array.ndim == 1 and array.size == math.prod(shape):
+                    array = array.reshape(shape)
+                else:
+                    raise ValueError(
+                        f"La forma de la CPT de {name!r} no coincide con sus "
+                        f"variables {declared}. Se esperaba {shape} y se "
+                        f"recibió {array.shape}."
+                    )
+            values = np.transpose(array, [declared.index(v) for v in expected])
+        self.set_cpt(name, values)
 
     def _parents(self, node: str) -> list[str]:
         """Devuelve los padres de ``node`` en el orden de inserción de aristas.
@@ -615,6 +665,72 @@ class BayesianNetwork:
         if not isinstance(values, list):
             raise TypeError(f"Los valores de la CPT de {node!r} deben ser una lista.")
         return {"variables": list(variables), "values": list(values)}
+
+    @classmethod
+    def _read_cpt_list(
+        cls,
+        entries: object,
+        parsed_nodes: list[tuple[str, list[str], dict[str, float] | None, Any]],
+    ) -> dict[str, dict[str, Any]]:
+        """Interpreta la lista ``cpts`` (formato de la API y de ``data/``).
+
+        Cada registro trae ``node``, ``values`` y, opcionalmente,
+        ``variables``. Igual que la API, exige una tabla por cada nodo que no
+        traiga la suya embebida.
+
+        Args:
+            entries: Valor de la clave ``cpts``.
+            parsed_nodes: Nodos ya leídos, con su CPT embebida si la tienen.
+
+        Returns:
+            CPT por nombre de nodo. ``variables`` es ``None`` si no se declaró.
+
+        Raises:
+            TypeError: Si algún registro no tiene el tipo esperado.
+            ValueError: Si hay tablas repetidas, de nodos ajenos o faltan.
+        """
+        if not isinstance(entries, list):
+            raise TypeError("'cpts' debe ser una lista.")
+        known = {name for name, *_rest in parsed_nodes}
+        by_node: dict[str, dict[str, Any]] = {}
+        for index, entry in enumerate(entries):
+            if not isinstance(entry, dict):
+                raise TypeError(f"La CPT {index} debe ser un diccionario.")
+            extra = sorted(set(entry) - {"node", "variables", "values"})
+            if extra:
+                raise ValueError(
+                    f"La CPT {index} contiene claves desconocidas: {extra}."
+                )
+            if "node" not in entry or "values" not in entry:
+                raise ValueError(f"La CPT {index} debe incluir 'node' y 'values'.")
+            node = cls._normalize_name(entry["node"], f"El nodo de la CPT {index}")
+            if node in by_node:
+                raise ValueError(f"La CPT de {node!r} está repetida.")
+            declared = entry.get("variables")
+            record = (
+                {"variables": declared, "values": entry["values"]}
+                if declared is not None
+                else {"variables": ["_"], "values": entry["values"]}
+            )
+            checked = cls._read_cpt(record, node)
+            assert checked is not None
+            by_node[node] = {
+                "variables": None if declared is None else checked["variables"],
+                "values": checked["values"],
+            }
+        unknown = [name for name in by_node if name not in known]
+        if unknown:
+            formatted = ", ".join(repr(name) for name in unknown)
+            raise ValueError(f"Hay CPT de nodos que no están en la red: {formatted}.")
+        missing = [
+            name
+            for name, _states, _position, embedded in parsed_nodes
+            if embedded is None and name not in by_node
+        ]
+        if missing:
+            formatted = ", ".join(repr(name) for name in missing)
+            raise ValueError(f"Faltan las CPT de: {formatted}.")
+        return by_node
 
     @classmethod
     def _read_edge(cls, entry: object, index: int) -> tuple[str, str]:
