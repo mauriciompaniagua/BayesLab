@@ -1,0 +1,2 @@
+# Solo para compilar el ejecutable (no es necesario para ejecutar BayesLab)
+pyinstaller==6.22.3

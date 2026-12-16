@@ -20,6 +20,34 @@ _PROJECT_ROOT_STR = str(_PROJECT_ROOT)
 if _PROJECT_ROOT_STR not in sys.path:
     sys.path.insert(0, _PROJECT_ROOT_STR)
 
+# Con PyInstaller los recursos (frontend/dist, data/...) viven en sys._MEIPASS.
+_FROZEN = bool(getattr(sys, "frozen", False))
+_RESOURCE_ROOT = Path(getattr(sys, "_MEIPASS", _PROJECT_ROOT)) if _FROZEN else _PROJECT_ROOT
+
+
+def _documents_dir() -> Path:
+    """Carpeta Documentos del usuario (respeta redirecciones como OneDrive)."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+
+            # FOLDERID_Documents = {FDD39AD0-238F-46AF-ADB4-6C85480369C7}
+            folder_id = (ctypes.c_ubyte * 16)(
+                0xD0, 0x9A, 0xD3, 0xFD, 0x8F, 0x23, 0xAF, 0x46,
+                0xAD, 0xB4, 0x6C, 0x85, 0x48, 0x03, 0x69, 0xC7,
+            )
+            path_ptr = ctypes.c_wchar_p()
+            res = ctypes.windll.shell32.SHGetKnownFolderPath(
+                ctypes.byref(folder_id), 0, None, ctypes.byref(path_ptr)
+            )
+            if res == 0 and path_ptr.value:
+                value = path_ptr.value
+                ctypes.windll.ole32.CoTaskMemFree(path_ptr)
+                return Path(value)
+        except Exception:  # noqa: BLE001 - se cae al valor por defecto
+            pass
+    return Path.home() / "Documents"
+
 from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -496,7 +524,12 @@ def _network_directory() -> Path:
         Directorio de destino. Se crea si todavía no existe.
     """
     configured = os.environ.get("BAYESLAB_NETWORK_DIR")
-    directory = Path(configured) if configured else _PROJECT_ROOT / "data" / "networks"
+    if configured:
+        directory = Path(configured)
+    elif _FROZEN:
+        directory = _documents_dir() / "BayesLab" / "redes"
+    else:
+        directory = _PROJECT_ROOT / "data" / "networks"
     directory.mkdir(parents=True, exist_ok=True)
     return directory
 
@@ -828,7 +861,7 @@ def hmm_solve(request: HMMRequest) -> dict[str, Any]:
 app.include_router(router)
 
 # Carpeta que produce ``npm run build`` dentro de ``frontend/``.
-_FRONTEND_DIST = _PROJECT_ROOT / "frontend" / "dist"
+_FRONTEND_DIST = _RESOURCE_ROOT / "frontend" / "dist"
 
 
 def _mount_frontend(application: FastAPI) -> None:
