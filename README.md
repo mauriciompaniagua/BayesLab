@@ -88,6 +88,13 @@ chmod +x iniciar_bayeslab.sh
 
 `frontend/dist/` pesa cerca de 520 KB y viaja con el proyecto, así que el arranque no necesita Node. Si esa carpeta no está, el script la genera con `npm install` la primera vez y `npm run build` dentro de `frontend/`. Para ese caso hace falta Node.js 20.19 o posterior, o Node.js 22.12 o posterior.
 
+**Ejecutable de Windows (sin instalar Python):**
+
+- Se descarga como ZIP desde [https://github.com/mauriciompaniagua/BayesLab/releases](https://github.com/mauriciompaniagua/BayesLab/releases).
+- Hay que descomprimir la carpeta `BayesLab` completa (`BayesLab.exe` junto a `_internal`) y abrir `BayesLab.exe`.
+- Solo funciona en Windows. Windows SmartScreen o el antivirus pueden mostrar una advertencia porque el ejecutable no está firmado: «Más información» y luego «Ejecutar de todos modos».
+- Las redes guardadas desde el ejecutable van a `Documentos\BayesLab\redes`.
+
 ## Ejecución
 
 El modo de desarrollo, con recarga al guardar, usa dos terminales. La primera queda en la raíz, con el entorno virtual activo, y levanta la API en el puerto 8000:
@@ -226,12 +233,15 @@ Ejemplos listos en `data/test_hmm/` (`clima_paraguas.json`, `tres_estados.json`,
 src/core/factor.py            factores discretos
 src/core/bayesian_net.py      DAG, CPT y persistencia JSON
 src/core/inference.py         eliminación de variables
-src/api/main.py               API FastAPI
+src/core/hmm.py               HMM: Forward, Viterbi y Baum-Welch
+src/api/main.py               API FastAPI (red y HMM)
 frontend/src/                 interfaz React
 data/test_networks/           redes de prueba
+data/test_hmm/                peticiones de ejemplo del HMM
 ejemplos/                     capturas de 3, 4, 5, 6 y 10 nodos
-tests/                        pytest del motor y de la API
+tests/                        pytest: motor, API, persistencia y HMM (110 pruebas)
 scripts/generate_test_networks.py
+scripts/launcher.py           punto de entrada del ejecutable (PyInstaller)
 frontend/dist/               interfaz compilada, servida en el puerto 8000
 iniciar_bayeslab.bat         arranque en Windows
 iniciar_bayeslab.sh          arranque en GNU/Linux y macOS
