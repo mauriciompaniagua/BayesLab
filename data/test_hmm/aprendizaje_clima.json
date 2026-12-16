@@ -1,0 +1,16 @@
+{
+  "tipo": "aprendizaje",
+  "modelo": {
+    "estados": ["Lluvioso", "Soleado"],
+    "observaciones": ["Paraguas", "Sin"],
+    "pi": [0.5, 0.5],
+    "A": [[0.6, 0.4], [0.5, 0.5]],
+    "B": [[0.6, 0.4], [0.4, 0.6]]
+  },
+  "secuencias": [
+    ["Paraguas", "Paraguas", "Sin", "Sin", "Sin", "Paraguas", "Paraguas", "Sin"],
+    ["Sin", "Sin", "Paraguas", "Paraguas", "Paraguas", "Sin"]
+  ],
+  "max_iter": 100,
+  "tol": 1e-6
+}

@@ -27,9 +27,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from typing import Literal
 
 from src.core.bayesian_net import BayesianNetwork, CycleError
 from src.core.factor import Factor
+from src.core.hmm import HMM
 from src.core.inference import EliminationStep, VariableEliminationEngine
 
 logger = logging.getLogger("bayeslab.api")
@@ -725,6 +727,102 @@ def infer(request: InferenceRequest) -> InferenceResponse:
         elimination_order=[step.variable for step in steps],
         steps=[_step_model(step) for step in steps],
     )
+
+
+class HMMModelPayload(BaseModel):
+    """Parámetros λ = (π, A, B) de un HMM discreto."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    estados: list[str] = Field(..., min_length=1)
+    observaciones: list[str] = Field(..., min_length=1)
+    pi: list[float]
+    A: list[list[float]]
+    B: list[list[float]]
+
+
+class HMMRequest(BaseModel):
+    """Petición de ``/api/hmm/solve``; ``tipo`` elige el algoritmo."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    tipo: Literal["evaluacion", "decodificacion", "aprendizaje"]
+    modelo: HMMModelPayload
+    secuencias: list[list[str]] = Field(..., min_length=1)
+    max_iter: int | None = Field(default=None, ge=1, le=10000)
+    tol: float | None = Field(default=None, gt=0)
+
+
+_HMM_ALGORITMOS = {
+    "evaluacion": (
+        "Forward",
+        "Evaluación: se quiere P(O|λ) de una secuencia dada, y el algoritmo Forward la calcula sumando sobre todas las trayectorias de estados en tiempo O(N²T).",
+    ),
+    "decodificacion": (
+        "Viterbi",
+        "Decodificación: se quiere la secuencia de estados ocultos más probable, y Viterbi la obtiene maximizando (en vez de sumar) con programación dinámica.",
+    ),
+    "aprendizaje": (
+        "Baum-Welch",
+        "Aprendizaje: se quieren reestimar π, A y B a partir de observaciones, y Baum-Welch (EM con forward-backward) maximiza iterativamente la verosimilitud.",
+    ),
+}
+
+
+def _solve_hmm(request: HMMRequest) -> dict[str, Any]:
+    """Resuelve el problema HMM pedido; los ValueError del núcleo responden 400."""
+    hmm = HMM(
+        request.modelo.estados,
+        request.modelo.observaciones,
+        request.modelo.pi,
+        request.modelo.A,
+        request.modelo.B,
+    )
+    algoritmo, explicacion = _HMM_ALGORITMOS[request.tipo]
+    respuesta: dict[str, Any] = {
+        "ok": True,
+        "tipo": request.tipo,
+        "algoritmo": algoritmo,
+        "explicacion": explicacion,
+    }
+    if request.tipo == "evaluacion":
+        respuesta["resultados"] = []
+        for seq in request.secuencias:
+            log_p, p, alfa = hmm.forward(seq)
+            respuesta["resultados"].append(
+                {"secuencia": seq, "log_verosimilitud": log_p, "probabilidad": p, "alfa": alfa.tolist()}
+            )
+    elif request.tipo == "decodificacion":
+        respuesta["resultados"] = []
+        for seq in request.secuencias:
+            camino, log_p = hmm.viterbi(seq)
+            respuesta["resultados"].append(
+                {
+                    "secuencia": seq,
+                    "estados": camino,
+                    "log_probabilidad": None if log_p == float("-inf") else log_p,
+                }
+            )
+    else:
+        aprendido, historial, iteraciones = hmm.baum_welch(
+            request.secuencias,
+            max_iter=request.max_iter or 100,
+            tol=request.tol or 1e-6,
+        )
+        respuesta.update(
+            {"modelo": aprendido.to_dict(), "historial": historial, "iteraciones": iteraciones}
+        )
+    return respuesta
+
+
+@router.post("/hmm/solve")
+def hmm_solve(request: HMMRequest) -> dict[str, Any]:
+    """Elige y ejecuta Forward, Viterbi o Baum-Welch según ``tipo``.
+
+    Raises:
+        ValueError: Si el modelo o las secuencias no son válidos (HTTP 400).
+    """
+    return _solve_hmm(request)
 
 
 app.include_router(router)

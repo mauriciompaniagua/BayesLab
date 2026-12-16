@@ -61,3 +61,8 @@ export function downloadJson(filename, text) {
   link.remove();
   URL.revokeObjectURL(url);
 }
+
+export async function solveHmm(body) {
+  const { data } = await api.post('/api/hmm/solve', body);
+  return data;
+}

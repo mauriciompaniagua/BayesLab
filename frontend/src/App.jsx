@@ -4,6 +4,7 @@ import { downloadJson, explainError, inferNetwork, saveNetwork, validateNetwork 
 import GraphCanvas from './components/GraphCanvas.jsx';
 import InferencePanel from './components/InferencePanel.jsx';
 import NodeEditor from './components/NodeEditor.jsx';
+import HmmPanel from './components/HmmPanel.jsx';
 import {
   MAX_NODES,
   addDependency,
@@ -595,9 +596,30 @@ function Studio() {
 }
 
 export default function App() {
+  const [problema, setProblema] = useState('bayes');
   return (
-    <ReactFlowProvider>
-      <Studio />
-    </ReactFlowProvider>
+    <div className="flex h-screen flex-col">
+      <div className="flex shrink-0 items-center gap-2 border-b border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs">
+        <span className="font-medium text-zinc-500">Tipo de problema a resolver:</span>
+        <select
+          aria-label="Tipo de problema a resolver"
+          className="h-7 rounded-md border border-zinc-200 bg-white px-1.5 text-xs text-zinc-700"
+          value={problema}
+          onChange={(event) => setProblema(event.target.value)}
+        >
+          <option value="bayes">Red bayesiana (eliminación de variables)</option>
+          <option value="hmm">HMM (Forward / Viterbi / Baum-Welch)</option>
+        </select>
+      </div>
+      <div className="min-h-0 flex-1">
+        {problema === 'bayes' ? (
+          <ReactFlowProvider>
+            <Studio />
+          </ReactFlowProvider>
+        ) : (
+          <HmmPanel />
+        )}
+      </div>
+    </div>
   );
 }

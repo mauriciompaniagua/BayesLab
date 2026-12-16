@@ -166,6 +166,46 @@ Las cinco redes de evidencia están en `data/test_networks/`. Sus capturas de to
 
 En la interfaz, **Cargar** abre el JSON. El menú **Ejemplo** inserta el aspersor clásico o la red de ciberseguridad. La consulta se plantea en la pestaña **Inferencia**.
 
+## HMM
+
+Además de las redes bayesianas, BayesLab resuelve los tres problemas clásicos de un modelo oculto de Markov discreto λ = (π, A, B) (`src/core/hmm.py`, solo numpy):
+
+| Problema (`tipo`) | Algoritmo | Qué hace |
+| --- | --- | --- |
+| `evaluacion` | Forward (con escalamiento) | Calcula P(O\|λ) y su logaritmo, sin underflow en secuencias largas. |
+| `decodificacion` | Viterbi (en logaritmos) | Devuelve la secuencia de estados ocultos más probable y su log-probabilidad. |
+| `aprendizaje` | Baum-Welch (forward-backward escalado) | Reestima π, A y B a partir de una o varias secuencias; devuelve el modelo, el log-verosimilitud por iteración y el número de iteraciones. |
+
+**Cómo se elige el algoritmo:** lo decide el campo `tipo` de la petición (el "tipo de problema"). La respuesta incluye `algoritmo` y una `explicacion` de por qué se usó. En la interfaz, el selector "Tipo de problema a resolver" de la parte superior alterna entre *Red bayesiana* y *HMM*; el panel HMM tiene el selector de tipo, un editor JSON del modelo, el campo de secuencias (una por línea, símbolos separados por espacios), un menú **Cargar ejemplo** y el botón **Resolver**.
+
+**Formato de entrada** de `POST /api/hmm/solve`:
+
+```json
+{
+  "tipo": "evaluacion | decodificacion | aprendizaje",
+  "modelo": {
+    "estados": ["Lluvioso", "Soleado"],
+    "observaciones": ["Paraguas", "Sin"],
+    "pi": [0.6, 0.4],
+    "A": [[0.7, 0.3], [0.4, 0.6]],
+    "B": [[0.9, 0.1], [0.2, 0.8]]
+  },
+  "secuencias": [["Paraguas", "Sin", "Paraguas"]],
+  "max_iter": 100,
+  "tol": 1e-6
+}
+```
+
+`pi` y cada fila de `A` y `B` deben sumar 1 (tolerancia `1e-9`) y no tener negativos. `max_iter` y `tol` son opcionales y solo se usan en `aprendizaje`. Un modelo inválido, un símbolo fuera del alfabeto o una secuencia vacía responden `400`; un `tipo` desconocido o un JSON mal formado, `422`.
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/hmm/solve \
+  -H "Content-Type: application/json" \
+  -d '{"tipo":"decodificacion","modelo":{"estados":["Lluvioso","Soleado"],"observaciones":["Paraguas","Sin"],"pi":[0.6,0.4],"A":[[0.7,0.3],[0.4,0.6]],"B":[[0.9,0.1],[0.2,0.8]]},"secuencias":[["Paraguas","Sin","Paraguas"]]}'
+```
+
+Ejemplos listos en `data/test_hmm/` (`clima_paraguas.json`, `tres_estados.json`, `aprendizaje_clima.json`); se pueden enviar con `curl -d @archivo.json`.
+
 ## Documentación
 
 - [Manual de usuario](manual_usuario_bayeslab.pdf): instalación, interfaz, gestión de redes y las cinco consultas con su desarrollo.
